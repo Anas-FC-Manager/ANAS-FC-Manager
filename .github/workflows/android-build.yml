@@ -35,24 +35,10 @@ jobs:
         working-directory: ANAS-Control
         run: |
           mkdir -p app/src/main/assets
-          curl -fL --retry 3 "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt" -o app/src/main/assets/quran-uthmani.txt
+          curl -fL --retry 3 "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt&agree=true" -o app/src/main/assets/quran-uthmani.txt
           echo "ac0724796cbbda0f4801470fbbd11d0f3c5802067bae0493466d0128b0c667af  app/src/main/assets/quran-uthmani.txt" | sha256sum --check -
           test "$(wc -c < app/src/main/assets/quran-uthmani.txt)" -eq 1334737
-          test "$(grep -cve '^
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
-
-      - name: Build debug APK
-        run: gradle -p ANAS-Control :app:assembleDebug --stacktrace
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Anas-Wird-debug-APK
-          path: ANAS-Control/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
- app/src/main/assets/quran-uthmani.txt)" -eq 6236
+          test "$(wc -l < app/src/main/assets/quran-uthmani.txt)" -eq 6236
           curl -fL --retry 3 "https://tanzil.net/res/text/metadata/quran-data.xml" -o app/src/main/assets/quran-data.xml
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
