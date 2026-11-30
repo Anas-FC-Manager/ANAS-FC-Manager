@@ -1,11 +1,11 @@
 package com.anas.control
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.provider.AlarmClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,8 +54,10 @@ class MainActivity : ComponentActivity() {
                         val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
                             putExtra(AlarmClock.EXTRA_MESSAGE, "ANAS CONTROL")
                         }
-                        if (intent.resolveActivity(packageManager) != null) {
+                        try {
                             startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            // The device has no app that can handle the standard alarm action.
                         }
                     }
                 )
