@@ -537,7 +537,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
                 if (body.isNotEmpty()) {
                     val stamp = java.time.LocalDateTime.now(PRAYER_ZONE).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
                     val record = "$stamp\n$body"
-                    val updated = (prefs.getStringSet("reflection_notes", emptySet())?.toMutableSet() ?: mutableSetOf()).apply { add(record) }
+                    val updated = notes.toMutableSet().apply { add(record) }
                     prefs.edit().putStringSet("reflection_notes", updated).apply()
                     notes = updated.toList().sortedDescending()
                     note = ""
@@ -558,7 +558,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
                 ) {
                     Text(entry, color = fg, modifier = Modifier.weight(1f), lineHeight = 22.sp)
                     IconButton(onClick = {
-                        val updated = (prefs.getStringSet("reflection_notes", emptySet())?.toMutableSet() ?: mutableSetOf()).apply { remove(entry) }
+                        val updated = notes.toMutableSet().apply { remove(entry) }
                         prefs.edit().putStringSet("reflection_notes", updated).apply()
                         notes = updated.toList().sortedDescending()
                     }) { Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف الملاحظة", tint = muted) }
