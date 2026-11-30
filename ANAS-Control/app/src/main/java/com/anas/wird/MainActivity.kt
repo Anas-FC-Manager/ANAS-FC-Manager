@@ -735,6 +735,7 @@ private fun normalizeQuranSearch(value: String): String =
                     Row(
                         Modifier.fillMaxWidth().background(card, RoundedCornerShape(14.dp)).clickable {
                             selectedSurah = surah.number
+                            currentLastAyah = 1
                             query = ""
                         }.padding(15.dp),
                         verticalAlignment = Alignment.CenterVertically
