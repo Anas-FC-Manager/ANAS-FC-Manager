@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlin.math.*
 
 private val Green = Color(0xFF102B24)
@@ -102,11 +103,46 @@ private val adhkar = listOf(
     val dua = duas[d.dayOfYear % duas.size]
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item { Column(Modifier.fillMaxWidth().background(if (dark) Panel else Color(0xFFE9E1CF), RoundedCornerShape(24.dp)).padding(20.dp)) { Text(d.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("ar"))), color = muted); Spacer(Modifier.height(13.dp)); Text("وَاذْكُرْ رَبَّكَ كَثِيرًا", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold); Text("ابدأ يومك بذكر الله", color = muted) } }
+        item { NextPrayerCard(card, fg, muted, prefs) }
         item { EntryCard(v, card, fg, muted) }
         item { EntryCard(dua, card, fg, muted) }
         item { Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) { Text("مواقيت الصلاة • الخرطوم", color = fg, fontWeight = FontWeight.Bold); PrayerTimes.forDate(d, prayerOffsets(prefs)).forEach { Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = muted); Text(it.second, color = fg, fontWeight = FontWeight.SemiBold) } }; TextButton(onClick = { open("الصلاة") }) { Text("الجدول الأسبوعي") } } }
         item { ActionRow("الأذكار والأحاديث", "نصوص مع مصادرها", card, fg, muted) { open("الأذكار") } }
         item { ActionRow("عداد التسبيح", "عداد محلي يحفظ العدد", card, fg, muted) { open("التسبيح") } }
+    }
+}
+
+
+@Composable private fun NextPrayerCard(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    var now by remember { mutableStateOf(java.time.LocalTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = java.time.LocalTime.now()
+            delay(1000)
+        }
+    }
+    val offsets = prayerOffsets(prefs)
+    val prayers = PrayerTimes.forDate(LocalDate.now(), offsets)
+    val next = prayers.map { it.first to java.time.LocalTime.parse(it.second) }
+        .firstOrNull { it.second.isAfter(now) }
+    val nextName = next?.first ?: "الفجر"
+    val nextTime = next?.second ?: java.time.LocalTime.parse(PrayerTimes.forDate(LocalDate.now().plusDays(1), offsets).first().second)
+    val targetDate = if (next == null) LocalDate.now().plusDays(1) else LocalDate.now()
+    val target = targetDate.atTime(nextTime)
+    val seconds = java.time.Duration.between(now, target).seconds.coerceAtLeast(0)
+    val hours = seconds / 3600
+    val minutes = (seconds % 3600) / 60
+    val remainSeconds = seconds % 60
+    Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text("الصلاة القادمة", color = Gold, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text(nextName, color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("موعدها ${nextTime.format(DateTimeFormatter.ofPattern("HH:mm"))}", color = muted, fontSize = 12.sp)
+            }
+            Text("%02d:%02d:%02d".format(hours, minutes, remainSeconds), color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("عدّ تنازلي محلي يتحدّث كل ثانية، ولا يحتاج إلى صلاحية موقع أو إنترنت.", color = muted, fontSize = 11.sp)
     }
 }
 
