@@ -4,7 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.provider.AlarmClock
-import android.provider.Settings
+import android.provider.Settings as AndroidSettings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                         try {
                             startActivity(intent)
                         } catch (_: ActivityNotFoundException) {
-                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                            startActivity(Intent(AndroidSettings.ACTION_SETTINGS))
                         }
                     },
                     onFilesClick = {
@@ -132,21 +132,21 @@ private fun HomeScreen(
                 title = "شبكة Wi-Fi",
                 description = "افتح إعدادات الشبكة لإدارتها بنفسك",
                 icon = { Icon(Icons.Rounded.Wifi, contentDescription = null, tint = Accent) },
-                onClick = { onSettingsClick(Settings.ACTION_WIFI_SETTINGS) }
+                onClick = { onSettingsClick(AndroidSettings.ACTION_WIFI_SETTINGS) }
             )
 
             ActionCard(
                 title = "Bluetooth",
                 description = "افتح إعدادات البلوتوث الرسمية",
                 icon = { Icon(Icons.Rounded.Bluetooth, contentDescription = null, tint = Accent) },
-                onClick = { onSettingsClick(Settings.ACTION_BLUETOOTH_SETTINGS) }
+                onClick = { onSettingsClick(AndroidSettings.ACTION_BLUETOOTH_SETTINGS) }
             )
 
             ActionCard(
                 title = "الصوت ومستوى الصوت",
                 description = "افتح إعدادات الصوت في الهاتف",
                 icon = { Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = Accent) },
-                onClick = { onSettingsClick(Settings.ACTION_SOUND_SETTINGS) }
+                onClick = { onSettingsClick(AndroidSettings.ACTION_SOUND_SETTINGS) }
             )
 
             ActionCard(
