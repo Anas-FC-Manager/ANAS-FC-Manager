@@ -1,6 +1,7 @@
 package com.anas.wird
 
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
                             }
                             "الصلاة" -> PrayerPage(card, fg, muted, prefs)
                             "القبلة" -> QiblaPage(card, fg, muted)
+                            "الصوت" -> TtsPreviewPage(card, fg, muted)
                             else -> MorePage(card, fg, muted) { page = it }
                         }
                     }
@@ -188,6 +190,7 @@ private val adhkar = listOf(
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         ActionRow("اتجاه القبلة", "زاوية القبلة من الخرطوم", card, fg, muted) { open("القبلة") }
+        ActionRow("التنبيه الصوتي", "معاينة عبارة الصلاة بصوت اصطناعي عربي", card, fg, muted) { open("الصوت") }
         ActionRow("حصن المسلم", "المحتوى الكامل قيد الإضافة والمراجعة", card, fg, muted) {}
         ActionRow("الموقع والخصوصية", "الخرطوم محددة افتراضياً، ولا يُطلب موقعك", card, fg, muted) {}
         Text("البوصلة الحية ستُضاف بعد اختبار توافق حساسات الهاتف.", color = muted, fontSize = 12.sp)
@@ -217,6 +220,57 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
     val y = sin(deltaLon)
     val x = cos(userLat) * tan(kaabaLat) - sin(userLat) * cos(deltaLon)
     return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
+}
+
+@Composable private fun TtsPreviewPage(card: Color, fg: Color, muted: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var engine by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ready by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("جارٍ تهيئة محرك النطق...") }
+    var prayer by remember { mutableStateOf("الفجر") }
+    DisposableEffect(context) {
+        var tts: TextToSpeech? = null
+        tts = TextToSpeech(context) { result ->
+            if (result == TextToSpeech.SUCCESS) {
+                val languageResult = tts?.setLanguage(Locale("ar")) ?: TextToSpeech.LANG_MISSING_DATA
+                val supported = languageResult >= TextToSpeech.LANG_AVAILABLE
+                ready = supported
+                status = if (supported) "الصوت العربي متاح على جهازك." else "محرك الهاتف لا يحتوي على بيانات صوت عربية. ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام."
+                tts?.setSpeechRate(0.92f)
+                tts?.setPitch(1.0f)
+            } else {
+                ready = false
+                status = "تعذّر تشغيل محرك تحويل النص إلى كلام على هذا الهاتف."
+            }
+        }
+        engine = tts
+        onDispose { tts?.stop(); tts?.shutdown(); engine = null; ready = false }
+    }
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("معاينة التنبيه الصوتي", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("سيقول التطبيق: حان الآن وقت صلاة $prayer", color = fg, fontSize = 19.sp, lineHeight = 30.sp)
+        Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(15.dp)) {
+            Text("حالة الصوت", color = Gold, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(7.dp))
+            Text(status, color = muted, fontSize = 13.sp)
+        }
+        Text("اختر الصلاة للمعاينة", color = fg, fontWeight = FontWeight.SemiBold)
+        listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEach { name ->
+            Row(Modifier.fillMaxWidth().clickable { prayer = name }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = prayer == name, onClick = { prayer = name })
+                Text(name, color = fg)
+            }
+        }
+        Button(onClick = {
+            val text = "حان الآن وقت صلاة $prayer"
+            engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "wird_prayer_preview")
+        }, enabled = ready, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.VolumeUp, null)
+            Spacer(Modifier.width(8.dp))
+            Text("استمع إلى المعاينة")
+        }
+        Text("الصوت اصطناعي ويعتمد على محرك وبيانات النطق المثبتة في الهاتف. هذه معاينة يدوية فقط، ولم تُربط بعد بمواعيد الصلاة أو التنبيهات المجدولة.", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+    }
 }
 
 @Composable private fun EntryCard(e: Entry, card: Color, fg: Color, muted: Color) {
