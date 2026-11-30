@@ -517,12 +517,12 @@ private fun allSavedEntries(): List<Entry> = (morningEvening + duas + adhkar + v
 
 @Composable private fun FavoritesPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     var refresh by remember { mutableIntStateOf(0) }
-    val saved = prefs.getStringSet("favorites", emptySet()) ?: emptySet()
-    val entries = allSavedEntries().filter { (it.title + "\u001f" + it.text + "\u001f" + it.source) in saved }
+    val saved = remember(refresh) { prefs.getStringSet("favorites", emptySet())?.toSet() ?: emptySet() }
+    val entries = remember(saved) { allSavedEntries().filter { (it.title + "\u001f" + it.text + "\u001f" + it.source) in saved } }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("مفضلتك", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
         if (entries.isEmpty()) item { Text("لم تحفظ شيئاً بعد. اضغط علامة الحفظ بجانب أي ذكر أو آية.", color = muted) }
-        items(entries) { EntryCard(it, card, fg, muted, prefs) }
+        items(entries) { EntryCard(it, card, fg, muted, prefs) { refresh++ } }
     }
 }
 
@@ -543,9 +543,17 @@ private fun allSavedEntries(): List<Entry> = (morningEvening + duas + adhkar + v
     }
 }
 
-@Composable private fun EntryCard(e: Entry, card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences? = null) {
+@Composable private fun EntryCard(
+    e: Entry,
+    card: Color,
+    fg: Color,
+    muted: Color,
+    prefs: android.content.SharedPreferences? = null,
+    onFavoriteChanged: (() -> Unit)? = null
+) {
+    var refresh by remember { mutableIntStateOf(0) }
     val key = e.title + "\u001f" + e.text + "\u001f" + e.source
-    val saved = prefs?.getStringSet("favorites", emptySet())?.contains(key) == true
+    val saved = remember(refresh) { prefs?.getStringSet("favorites", emptySet())?.contains(key) == true }
     Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(e.title, color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -553,6 +561,8 @@ private fun allSavedEntries(): List<Entry> = (morningEvening + duas + adhkar + v
                 val current = prefs.getStringSet("favorites", emptySet())?.toMutableSet() ?: mutableSetOf()
                 if (current.contains(key)) current.remove(key) else current.add(key)
                 prefs.edit().putStringSet("favorites", current).apply()
+                refresh++
+                onFavoriteChanged?.invoke()
             }) { Icon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, contentDescription = "حفظ في المفضلة", tint = Gold) }
         }
         Text(e.text, color = fg, fontSize = 19.sp, lineHeight = 33.sp, textAlign = TextAlign.Start)
