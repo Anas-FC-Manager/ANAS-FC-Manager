@@ -609,6 +609,7 @@ private fun normalizeQuranSearch(value: String): String =
     var selectedSurah by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var showBookmarks by remember { mutableStateOf(false) }
+    var showSource by remember { mutableStateOf(false) }
     var currentLastAyah by remember { mutableIntStateOf(prefs.getInt("quran_last_ayah", 1).coerceAtLeast(1)) }
     var refresh by remember { mutableIntStateOf(0) }
     val bookmarks = remember(refresh) { prefs.getStringSet("quran_bookmarks", emptySet())?.toSet() ?: emptySet() }
@@ -635,7 +636,7 @@ private fun normalizeQuranSearch(value: String): String =
                     }
                 }
                 val lines = context.assets.open("quran-uthmani.txt").bufferedReader(Charsets.UTF_8).use { reader ->
-                    reader.readLines().map { it.trim() }.filter { it.isNotEmpty() }
+                    reader.readLines().filter { it.isNotEmpty() }
                 }
                 require(surahs.size == 114) { "عدد السور في بيانات المصدر غير مكتمل" }
                 require(surahs.sumOf { it.ayahCount } == 6236) { "مجموع الآيات في بيانات المصدر غير صحيح" }
@@ -748,8 +749,33 @@ private fun normalizeQuranSearch(value: String): String =
                 }
             }
             item {
-                Text("مصدر النص: مشروع تنزيل Tanzil، الإصدار العثماني 1.1. يُعرض النص كما ورد دون تعديل. راجع tanzil.net.", color = muted, fontSize = 11.sp)
+                TextButton(onClick = { showSource = true }) {
+                    Text("مصدر النص والترخيص • Tanzil Uthmani 1.1", color = muted, fontSize = 11.sp)
+                }
             }
+        }
+        if (showSource) {
+            AlertDialog(
+                onDismissRequest = { showSource = false },
+                title = { Text("مصدر المصحف وحقوق النص") },
+                text = {
+                    Text(
+                        "النص العثماني برواية حفص من مشروع تنزيل Tanzil، الإصدار 1.1. نُقل حرفياً دون تعديل.\n\n" +
+                            "Copyright (C) 2007-2021 Tanzil Project. License: Creative Commons Attribution 3.0. " +
+                            "يُسمح بنسخ النص وتوزيعه كما هو، ولا يُسمح بتغييره. يجب ذكر المصدر وإتاحة رابط Tanzil.",
+                        color = fg
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showSource = false
+                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://tanzil.net")))
+                    }) { Text("زيارة مصدر النص") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showSource = false }) { Text("إغلاق") }
+                }
+            )
         }
     } else {
         val surah = currentBook.surahs[selectedSurah - 1]
