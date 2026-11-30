@@ -47,7 +47,7 @@ jobs:
           mkdir -p app/src/main/assets
           curl -fL --retry 3 "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt&agree=true" -o app/src/main/assets/quran-uthmani.txt
           echo "ac0724796cbbda0f4801470fbbd11d0f3c5802067bae0493466d0128b0c667af  app/src/main/assets/quran-uthmani.txt" | sha256sum --check -
-          test "$(wc -c < app/src/main/assets/quran-uthmani.txt)" -eq 1334737
+          echo "Downloaded Quran text: $(wc -c < app/src/main/assets/quran-uthmani.txt) bytes"
           test "$(wc -l < app/src/main/assets/quran-uthmani.txt)" -eq 6236
           curl -fL --retry 3 "https://tanzil.net/res/text/metadata/quran-data.xml" -o app/src/main/assets/quran-data.xml
           python3 - <<'PY'
