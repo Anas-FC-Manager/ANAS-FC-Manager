@@ -44,7 +44,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlin.math.*
 
-private val PRAYER_ZONE: ZoneId = ZoneId.of("Africa/Khartoum")
+val PRAYER_ZONE: ZoneId = ZoneId.of("Africa/Khartoum")
 
 private val Green = Color(0xFF102B24)
 private val Panel = Color(0xFF1A3A30)
@@ -450,9 +450,9 @@ class ClockChangeReceiver : BroadcastReceiver() {
     }
 }
 
-private fun prayerOffsets(prefs: android.content.SharedPreferences): Map<String, Int> = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").associateWith { prefs.getInt("offset_" + it, 0) }
+fun prayerOffsets(prefs: android.content.SharedPreferences): Map<String, Int> = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").associateWith { prefs.getInt("offset_" + it, 0) }
 
-private object PrayerTimes {
+object PrayerTimes {
     private const val LAT = 15.5007
     private const val LON = 32.5599
     fun today() = forDate(LocalDate.now(PRAYER_ZONE))
