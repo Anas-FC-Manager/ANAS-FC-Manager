@@ -769,6 +769,7 @@ private fun normalizeQuranSearch(value: String): String =
                     }
                     IconButton(onClick = {
                         selectedSurah = if (selectedSurah == 114) 1 else selectedSurah + 1
+                        currentLastAyah = 1
                     }) { Icon(Icons.Rounded.SkipNext, "السورة التالية", tint = Gold) }
                 }
             }
