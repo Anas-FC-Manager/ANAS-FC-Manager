@@ -96,6 +96,9 @@ class MainActivity : ComponentActivity() {
                             "تذكير الذكر" -> DhikrReminderPage(card, fg, muted, prefs)
                             "المفضلة" -> FavoritesPage(card, fg, muted, prefs)
                             "البحث" -> SearchPage(card, fg, muted, prefs)
+                            "رحلتي" -> JourneyPage(card, fg, muted, prefs)
+                            "دفتر التدبر" -> ReflectionPage(card, fg, muted, prefs)
+                            "وضع التركيز" -> FocusPage(card, fg, muted, prefs)
                             else -> MorePage(card, fg, muted, prefs) { page = it }
                         }
                     }
@@ -229,6 +232,9 @@ private val adhkar = listOf(
         Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         ActionRow("المفضلة", "الأذكار والآيات التي حفظتها", card, fg, muted) { open("المفضلة") }
         ActionRow("البحث", "ابحث في الأذكار والآيات والأدعية", card, fg, muted) { open("البحث") }
+        ActionRow("رحلتي مع الوِرد", "أهداف يومية وتقويم للاستمرارية", card, fg, muted) { open("رحلتي") }
+        ActionRow("دفتر التدبر", "احفظ خواطرك وفوائدك محلياً", card, fg, muted) { open("دفتر التدبر") }
+        ActionRow("وضع التركيز", "واجهة هادئة لوردك الحالي", card, fg, muted) { open("وضع التركيز") }
         ActionRow("اتجاه القبلة", "زاوية القبلة من الخرطوم", card, fg, muted) { open("القبلة") }
         ActionRow("تنبيهات الصلاة", "إشعار عادي عند دخول وقت كل صلاة", card, fg, muted) { open("التنبيهات") }
         ActionRow("الأذكار المختارة", "أذكار صحيحة مع المصدر والتخريج", card, fg, muted) { open("الأذكار") }
@@ -438,6 +444,72 @@ class ClockChangeReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
         if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs)
         if (prefs.getBoolean("dhikr_reminders", false)) DhikrReminderScheduler.scheduleNext(context)
+    }
+}
+
+
+@Composable private fun JourneyPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    val today = LocalDate.now(PRAYER_ZONE).toString()
+    var target by remember { mutableIntStateOf(prefs.getInt("daily_target", 1)) }
+    var done by remember { mutableStateOf(prefs.getBoolean("journey_done_$today", false)) }
+    val completed = (0..29).count { prefs.getBoolean("journey_done_" + LocalDate.now(PRAYER_ZONE).minusDays(it.toLong()).toString(), false) }
+    LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item { Text("رحلتك مع الوِرد", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("هدفك اليومي", color = Gold, fontWeight = FontWeight.Bold)
+                Text("اختر ورداً بسيطاً تستطيع المحافظة عليه.", color = muted)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("عدد الأذكار أو الصفحات", color = fg, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { target = (target - 1).coerceAtLeast(1); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Remove, null, tint = Gold) }
+                    Text("$target", color = fg, fontSize = 22.sp)
+                    IconButton(onClick = { target = (target + 1).coerceAtMost(100); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Add, null, tint = Gold) }
+                }
+                Button(onClick = { done = !done; prefs.edit().putBoolean("journey_done_$today", done).apply() }) { Text(if (done) "تم إنجاز ورد اليوم ✓" else "تسجيل إنجاز اليوم") }
+                Text(if (done) "بارك الله في وقتك، تقبّل الله منك." else "خذها بهدوء، الاستمرار أهم من الضغط.", color = muted)
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("تقويم الاستمرارية • آخر 30 يوماً", color = Gold, fontWeight = FontWeight.Bold)
+                Text("أيام الإنجاز: $completed من 30", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    (29 downTo 0).forEach { n ->
+                        val key = "journey_done_" + LocalDate.now(PRAYER_ZONE).minusDays(n.toLong()).toString()
+                        Box(Modifier.weight(1f).height(23.dp).background(if (prefs.getBoolean(key, false)) Gold else muted.copy(alpha = 0.18f), RoundedCornerShape(4.dp)))
+                    }
+                }
+                Text("المتابعة شخصية، ولا توجد مقارنة أو ترتيب مع الآخرين.", color = muted, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable private fun ReflectionPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    var note by remember { mutableStateOf(prefs.getString("reflection_note", "") ?: "") }
+    var saved by remember { mutableStateOf("تُحفظ ملاحظاتك على هذا الهاتف فقط.") }
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("دفتر التدبر", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("دوّن آية أو فائدة أو خاطرة تريد الرجوع إليها.", color = muted)
+        OutlinedTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth().weight(1f), placeholder = { Text("اكتب ملاحظتك هنا...") })
+        Button(onClick = { prefs.edit().putString("reflection_note", note).apply(); saved = "تم حفظ الملاحظة محلياً." }, modifier = Modifier.fillMaxWidth()) { Text("حفظ الملاحظة") }
+        Text(saved, color = muted, fontSize = 12.sp)
+    }
+}
+
+@Composable private fun FocusPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    val d = LocalDate.now(PRAYER_ZONE)
+    val entry = verses[d.dayOfYear % verses.size]
+    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text("أنس | وِرد", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(30.dp))
+        Text("وردك الهادئ", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(20.dp))
+        Text(entry.text, color = fg, fontSize = 25.sp, lineHeight = 42.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(18.dp))
+        Text(entry.source, color = muted, textAlign = TextAlign.Center, fontSize = 12.sp)
+        Spacer(Modifier.height(28.dp))
+        Text("خذ وقتك، ولا تستعجل.", color = muted)
     }
 }
 
