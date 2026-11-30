@@ -609,6 +609,7 @@ private fun normalizeQuranSearch(value: String): String =
     var selectedSurah by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var showBookmarks by remember { mutableStateOf(false) }
+    var currentLastAyah by remember { mutableIntStateOf(prefs.getInt("quran_last_ayah", 1).coerceAtLeast(1)) }
     var refresh by remember { mutableIntStateOf(0) }
     val bookmarks = remember(refresh) { prefs.getStringSet("quran_bookmarks", emptySet())?.toSet() ?: emptySet() }
 
@@ -694,7 +695,7 @@ private fun normalizeQuranSearch(value: String): String =
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { selectedSurah = lastSurah; query = ""; showBookmarks = false }) {
+                    OutlinedButton(onClick = { selectedSurah = lastSurah; currentLastAyah = lastAyah; query = ""; showBookmarks = false }) {
                         Icon(Icons.Rounded.Bookmark, null); Text("متابعة القراءة • $lastSurah:$lastAyah")
                     }
                     OutlinedButton(onClick = { showBookmarks = !showBookmarks; query = "" }) {
@@ -707,6 +708,7 @@ private fun normalizeQuranSearch(value: String): String =
                 items(searchResults, key = { "search-${it.surah}-${it.ayah}" }) { verse ->
                     Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).clickable {
                         selectedSurah = verse.surah
+                        currentLastAyah = verse.ayah
                         prefs.edit().putInt("quran_last_surah", verse.surah).putInt("quran_last_ayah", verse.ayah).apply()
                     }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("${currentBook.surahs[verse.surah - 1].name} • الآية ${verse.ayah}", color = Gold, fontWeight = FontWeight.Bold)
@@ -719,6 +721,8 @@ private fun normalizeQuranSearch(value: String): String =
                 items(savedResults, key = { "saved-${it.surah}-${it.ayah}" }) { verse ->
                     Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).clickable {
                         selectedSurah = verse.surah
+                        currentLastAyah = verse.ayah
+                        prefs.edit().putInt("quran_last_surah", verse.surah).putInt("quran_last_ayah", verse.ayah).apply()
                     }.padding(14.dp)) {
                         Text("${currentBook.surahs[verse.surah - 1].name} • ${verse.ayah}", color = Gold, fontWeight = FontWeight.Bold)
                         Text(verse.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp)
@@ -750,7 +754,12 @@ private fun normalizeQuranSearch(value: String): String =
     } else {
         val surah = currentBook.surahs[selectedSurah - 1]
         val verses = currentBook.verses.filter { it.surah == selectedSurah }
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        LaunchedEffect(selectedSurah, currentLastAyah) {
+            val firstVerseItem = if (selectedSurah != 1 && selectedSurah != 9) 2 else 1
+            listState.scrollToItem((firstVerseItem + currentLastAyah - 1).coerceAtLeast(0))
+        }
+        LazyColumn(state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { selectedSurah = 0 }) { Icon(Icons.Rounded.ArrowBack, "رجوع", tint = Gold) }
@@ -770,7 +779,10 @@ private fun normalizeQuranSearch(value: String): String =
             }
             items(verses, key = { "ayah-${it.surah}-${it.ayah}" }) { verse ->
                 val isSaved = "${verse.surah}:${verse.ayah}" in bookmarks
-                Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).clickable {
+                    currentLastAyah = verse.ayah
+                    prefs.edit().putInt("quran_last_surah", verse.surah).putInt("quran_last_ayah", verse.ayah).apply()
+                }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("﴿${verse.ayah}﴾", color = Gold, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         IconButton(onClick = {
@@ -782,7 +794,7 @@ private fun normalizeQuranSearch(value: String): String =
                         }) { Icon(if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, contentDescription = "حفظ الآية", tint = Gold) }
                         TextButton(onClick = {
                             prefs.edit().putInt("quran_last_surah", verse.surah).putInt("quran_last_ayah", verse.ayah).apply()
-                        }) { Text("موضع القراءة", fontSize = 11.sp) }
+                        }) { Text("حُفظ الموضع", fontSize = 11.sp) }
                     }
                     Text(verse.text, color = fg, fontSize = 23.sp, lineHeight = 43.sp, textAlign = TextAlign.Start)
                 }
