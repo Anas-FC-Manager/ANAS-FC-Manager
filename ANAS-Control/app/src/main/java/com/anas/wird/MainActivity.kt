@@ -184,6 +184,7 @@ private val adhkar = listOf(
 }
 
 @Composable private fun PrayerPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    val context = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("مواقيت الصلاة • الخرطوم", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
         item { Text("تقدير فلكي مبدئي بالطريقة المصرية: الفجر 19.5°، العشاء 17.5°، والعصر القياسي. التوقيت UTC+2. طابق الأوقات مع تقويم مسجدك، ثم عدّل الفروق بالدقائق أدناه.", color = muted, fontSize = 12.sp) }
@@ -194,9 +195,9 @@ private val adhkar = listOf(
                     var value by remember(name) { mutableIntStateOf(prefs.getInt("offset_$name", 0)) }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text(name, color = fg, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { value = (value - 1).coerceAtLeast(-30); prefs.edit().putInt("offset_$name", value).apply() }) { Text("−") }
+                        TextButton(onClick = { value = (value - 1).coerceAtLeast(-30); prefs.edit().putInt("offset_$name", value).apply(); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("−") }
                         Text("%+d د".format(value), color = fg)
-                        TextButton(onClick = { value = (value + 1).coerceAtMost(30); prefs.edit().putInt("offset_$name", value).apply() }) { Text("+") }
+                        TextButton(onClick = { value = (value + 1).coerceAtMost(30); prefs.edit().putInt("offset_$name", value).apply(); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("+") }
                     }
                 }
                 Text("التعديل محلي على هذا الهاتف، من −30 إلى +30 دقيقة.", color = muted, fontSize = 11.sp)
@@ -279,7 +280,7 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
     }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("تذكير الذكر", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("يصلك إشعار كل ساعتين بعد الفجر، ويتوقف عند منتصف الليل. لا يوجد صوت.", color = muted, lineHeight = 22.dp.value.sp)
+        Text("يصلك إشعار كل ساعتين بعد الفجر، ويتوقف عند منتصف الليل. لا يوجد صوت.", color = muted, lineHeight = 22.sp)
         Row(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("تفعيل التذكير", color = fg, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
             Switch(checked = enabled, onCheckedChange = { on ->
