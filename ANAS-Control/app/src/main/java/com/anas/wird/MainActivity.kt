@@ -269,7 +269,16 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
             Spacer(Modifier.width(8.dp))
             Text("استمع إلى المعاينة")
         }
-        Text("الصوت اصطناعي ويعتمد على محرك وبيانات النطق المثبتة في الهاتف. هذه معاينة يدوية فقط، ولم تُربط بعد بمواعيد الصلاة أو التنبيهات المجدولة.", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+        OutlinedButton(onClick = {
+            val settings = android.content.Intent("com.android.settings.TTS_SETTINGS")
+            settings.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(settings) }
+        }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Settings, null)
+            Spacer(Modifier.width(8.dp))
+            Text("إعدادات الصوت العربي في الهاتف")
+        }
+        Text("الصوت اصطناعي ويعتمد على محرك وبيانات النطق المثبتة في الهاتف. من إعدادات الصوت يمكنك تنزيل صوت عربي إذا كان المحرك يوفره. هذه الصفحة تختبر النطق فقط، ولا تعني أن التنبيه المجدول مفعّل.", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
     }
 }
 
