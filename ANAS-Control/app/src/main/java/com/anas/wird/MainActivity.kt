@@ -801,7 +801,13 @@ private fun normalizeQuranSearch(value: String): String =
             }
             if (selectedSurah != 1 && selectedSurah != 9) {
                 item {
-                    Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", color = Gold, fontSize = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                    Text(
+                        currentBook.verses.firstOrNull { it.surah == 1 && it.ayah == 1 }?.text.orEmpty(),
+                        color = Gold,
+                        fontSize = 21.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                    )
                 }
             }
             items(verses, key = { "ayah-${it.surah}-${it.ayah}" }) { verse ->
