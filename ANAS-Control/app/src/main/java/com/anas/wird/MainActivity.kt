@@ -72,7 +72,8 @@ class MainActivity : ComponentActivity() {
                                 Text("يُحفظ العدد على هذا الهاتف فقط.", color = muted, fontSize = 12.sp)
                             }
                             "الصلاة" -> PrayerPage(card, fg, muted, prefs)
-                            else -> MorePage(card, fg, muted)
+                            "القبلة" -> QiblaPage(card, fg, muted)
+                            else -> MorePage(card, fg, muted) { page = it }
                         }
                     }
                 }
@@ -183,14 +184,39 @@ private val adhkar = listOf(
     }
 }
 
-@Composable private fun MorePage(card: Color, fg: Color, muted: Color) {
+@Composable private fun MorePage(card: Color, fg: Color, muted: Color, open: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        ActionRow("اتجاه القبلة", "ميزة البوصلة الحية لم تُفعّل بعد", card, fg, muted) {}
-        ActionRow("حصن المسلم", "سيُضاف كاملاً بعد تدقيق النصوص والمصادر", card, fg, muted) {}
-        ActionRow("الموقع والخصوصية", "الخرطوم محددة افتراضياً. لن يُطلب الموقع في هذه النسخة.", card, fg, muted) {}
-        Text("الإشعارات الصوتية والجدولة الدقيقة والموقع والبوصلة الحية ليست مفعّلة في هذا الإصدار التأسيسي.", color = muted, fontSize = 12.sp)
+        ActionRow("اتجاه القبلة", "زاوية القبلة من الخرطوم", card, fg, muted) { open("القبلة") }
+        ActionRow("حصن المسلم", "المحتوى الكامل قيد الإضافة والمراجعة", card, fg, muted) {}
+        ActionRow("الموقع والخصوصية", "الخرطوم محددة افتراضياً، ولا يُطلب موقعك", card, fg, muted) {}
+        Text("البوصلة الحية ستُضاف بعد اختبار توافق حساسات الهاتف.", color = muted, fontSize = 12.sp)
     }
+}
+
+@Composable private fun QiblaPage(card: Color, fg: Color, muted: Color) {
+    val bearing = remember { qiblaBearing(15.5007, 32.5599) }
+    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Text("اتجاه القبلة", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("من الخرطوم، دون الحاجة إلى صلاحية الموقع", color = muted)
+        Box(Modifier.size(250.dp).background(card, CircleShape), contentAlignment = Alignment.Center) {
+            Text("N", color = muted, modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp), fontWeight = FontWeight.Bold)
+            Text("↗", color = Gold, fontSize = 82.sp)
+            Text("اتجاه الكعبة", color = fg, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp), fontSize = 12.sp)
+        }
+        Text("زاوية القبلة: ${bearing.roundToInt()}° من الشمال الحقيقي", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("هذه زاوية حسابية ثابتة للخرطوم وليست بوصلة حية. للحصول على اتجاه دقيق، استخدم بوصلة الهاتف بعد معايرتها.", color = muted, textAlign = TextAlign.Center, fontSize = 13.sp)
+    }
+}
+
+private fun qiblaBearing(lat: Double, lon: Double): Double {
+    val kaabaLat = Math.toRadians(21.4225)
+    val kaabaLon = Math.toRadians(39.8262)
+    val userLat = Math.toRadians(lat)
+    val deltaLon = kaabaLon - Math.toRadians(lon)
+    val y = sin(deltaLon)
+    val x = cos(userLat) * tan(kaabaLat) - sin(userLat) * cos(deltaLon)
+    return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
 }
 
 @Composable private fun EntryCard(e: Entry, card: Color, fg: Color, muted: Color) {
