@@ -6,4 +6,4 @@
     android:initialLayout="@layout/prayer_widget"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
-    android:description="@string/app_name" />
+    android:description="أنس وِرد: الصلاة القادمة" />
