@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
             var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
             var count by remember { mutableIntStateOf(prefs.getInt("count", 0)) }
             var page by remember { mutableStateOf("الرئيسية") }
-            var dhikr by remember { mutableStateOf("سُبْحَانَ اللَّهِ") }
+            var dhikr by remember { mutableStateOf(prefs.getString("dhikr", "سُبْحَانَ اللَّهِ") ?: "سُبْحَانَ اللَّهِ") }
             val bg = if (dark) Green else Paper
             val card = if (dark) Panel else Color.White
             val fg = if (dark) Color(0xFFF5F0E5) else Ink
@@ -60,17 +60,17 @@ class MainActivity : ComponentActivity() {
                             IconButton(onClick = { dark = !dark; prefs.edit().putBoolean("dark", dark).apply() }) { Icon(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "تغيير المظهر", tint = Gold) }
                         }
                         when(page) {
-                            "الرئيسية" -> HomePage(card, fg, muted, dark, { page = it })
+                            "الرئيسية" -> HomePage(card, fg, muted, dark, prefs, { page = it })
                             "الأذكار" -> AdhkarPage(card, fg, muted)
                             "التسبيح" -> Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
                                 Text("عداد التسبيح", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 var expanded by remember { mutableStateOf(false) }
-                                Box { OutlinedButton(onClick = { expanded = true }) { Text(dhikr, color = fg); Icon(Icons.Rounded.ExpandMore, null) }; DropdownMenu(expanded, { expanded = false }) { dhikrList.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { dhikr = it; expanded = false }) } } }
+                                Box { OutlinedButton(onClick = { expanded = true }) { Text(dhikr, color = fg); Icon(Icons.Rounded.ExpandMore, null) }; DropdownMenu(expanded, { expanded = false }) { dhikrList.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { dhikr = it; prefs.edit().putString("dhikr", it).apply(); expanded = false }) } } }
                                 Box(Modifier.size(230.dp).background(card, CircleShape).clickable { count++; prefs.edit().putInt("count", count).apply() }, contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(count.toString(), color = fg, fontSize = 54.sp); Text("اضغط للتسبيح", color = muted) } }
                                 OutlinedButton(onClick = { count = 0; prefs.edit().putInt("count", 0).apply() }) { Icon(Icons.Rounded.Refresh, null); Text("تصفير العداد") }
                                 Text("يُحفظ العدد على هذا الهاتف فقط.", color = muted, fontSize = 12.sp)
                             }
-                            "الصلاة" -> PrayerPage(card, fg, muted)
+                            "الصلاة" -> PrayerPage(card, fg, muted, prefs)
                             else -> MorePage(card, fg, muted)
                         }
                     }
@@ -96,7 +96,7 @@ private val adhkar = listOf(
     Entry("حديث صحيح", "كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", "صحيح البخاري 6406، وصحيح مسلم 2694")
 )
 
-@Composable private fun HomePage(card: Color, fg: Color, muted: Color, dark: Boolean, open: (String) -> Unit) {
+@Composable private fun HomePage(card: Color, fg: Color, muted: Color, dark: Boolean, prefs: android.content.SharedPreferences, open: (String) -> Unit) {
     val d = LocalDate.now()
     val v = verses[d.dayOfYear % verses.size]
     val dua = duas[d.dayOfYear % duas.size]
@@ -104,7 +104,7 @@ private val adhkar = listOf(
         item { Column(Modifier.fillMaxWidth().background(if (dark) Panel else Color(0xFFE9E1CF), RoundedCornerShape(24.dp)).padding(20.dp)) { Text(d.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("ar"))), color = muted); Spacer(Modifier.height(13.dp)); Text("وَاذْكُرْ رَبَّكَ كَثِيرًا", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold); Text("ابدأ يومك بذكر الله", color = muted) } }
         item { EntryCard(v, card, fg, muted) }
         item { EntryCard(dua, card, fg, muted) }
-        item { Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) { Text("مواقيت الصلاة • الخرطوم", color = fg, fontWeight = FontWeight.Bold); PrayerTimes.today().forEach { Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = muted); Text(it.second, color = fg, fontWeight = FontWeight.SemiBold) } }; TextButton(onClick = { open("الصلاة") }) { Text("الجدول الأسبوعي") } } }
+        item { Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) { Text("مواقيت الصلاة • الخرطوم", color = fg, fontWeight = FontWeight.Bold); PrayerTimes.forDate(d, prayerOffsets(prefs)).forEach { Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = muted); Text(it.second, color = fg, fontWeight = FontWeight.SemiBold) } }; TextButton(onClick = { open("الصلاة") }) { Text("الجدول الأسبوعي") } } }
         item { ActionRow("الأذكار والأحاديث", "نصوص مع مصادرها", card, fg, muted) { open("الأذكار") } }
         item { ActionRow("عداد التسبيح", "عداد محلي يحفظ العدد", card, fg, muted) { open("التسبيح") } }
     }
@@ -118,15 +118,30 @@ private val adhkar = listOf(
     }
 }
 
-@Composable private fun PrayerPage(card: Color, fg: Color, muted: Color) {
+@Composable private fun PrayerPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("مواقيت الصلاة • الخرطوم", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
-        item { Text("تقدير فلكي مبدئي بالطريقة المصرية: الفجر 19.5°، العشاء 17.5°، والعصر القياسي. التوقيت UTC+2. يُرجى مطابقته مع تقويم المسجد المحلي قبل الاعتماد.", color = muted, fontSize = 12.sp) }
+        item { Text("تقدير فلكي مبدئي بالطريقة المصرية: الفجر 19.5°، العشاء 17.5°، والعصر القياسي. التوقيت UTC+2. طابق الأوقات مع تقويم مسجدك، ثم عدّل الفروق بالدقائق أدناه.", color = muted, fontSize = 12.sp) }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("ضبط فروق الدقائق", color = fg, fontWeight = FontWeight.Bold)
+                listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEach { name ->
+                    var value by remember(name) { mutableIntStateOf(prefs.getInt("offset_$name", 0)) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text(name, color = fg, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { value = (value - 1).coerceAtLeast(-30); prefs.edit().putInt("offset_$name", value).apply() }) { Text("−") }
+                        Text("%+d د".format(value), color = fg)
+                        TextButton(onClick = { value = (value + 1).coerceAtMost(30); prefs.edit().putInt("offset_$name", value).apply() }) { Text("+") }
+                    }
+                }
+                Text("التعديل محلي على هذا الهاتف، من −30 إلى +30 دقيقة.", color = muted, fontSize = 11.sp)
+            }
+        }
         items((0..6).toList()) { n ->
             val date = LocalDate.now().plusDays(n.toLong())
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) {
                 Text(date.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("ar"))), color = fg, fontWeight = FontWeight.Bold)
-                PrayerTimes.forDate(date).forEach { p -> Row(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(p.first, color = muted); Text(p.second, color = fg, fontWeight = FontWeight.SemiBold) } }
+                PrayerTimes.forDate(date, prayerOffsets(prefs)).forEach { p -> Row(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(p.first, color = muted); Text(p.second, color = fg, fontWeight = FontWeight.SemiBold) } }
             }
         }
     }
@@ -156,11 +171,13 @@ private val adhkar = listOf(
     }
 }
 
+private fun prayerOffsets(prefs: android.content.SharedPreferences): Map<String, Int> = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").associateWith { prefs.getInt("offset_" + it, 0) }
+
 private object PrayerTimes {
     private const val LAT = 15.5007
     private const val LON = 32.5599
     fun today() = forDate(LocalDate.now())
-    fun forDate(date: LocalDate): List<Pair<String, String>> {
+    fun forDate(date: LocalDate, offsets: Map<String, Int> = emptyMap()): List<Pair<String, String>> {
         val g = 2.0 * Math.PI / 365.0 * (date.dayOfYear - 1)
         val eq = 229.18 * (0.000075 + 0.001868*cos(g) - 0.032077*sin(g) - 0.014615*cos(2*g) - 0.040849*sin(2*g))
         val dec = 0.006918 - 0.399912*cos(g) + 0.070257*sin(g) - 0.006758*cos(2*g) + 0.000907*sin(2*g) - 0.002697*cos(3*g) + 0.00148*sin(3*g)
@@ -178,6 +195,6 @@ private object PrayerTimes {
         val maghrib = noon + ha(-0.833)
         val isha = noon + ha(-17.5)
         fun f(x: Double): String { val m=((x.roundToInt()%1440)+1440)%1440; return "%02d:%02d".format(m/60,m%60) }
-        return listOf("الفجر" to f(fajr), "الظهر" to f(dhuhr), "العصر" to f(asr), "المغرب" to f(maghrib), "العشاء" to f(isha))
+        return listOf("الفجر" to f(fajr + (offsets["الفجر"] ?: 0)), "الظهر" to f(dhuhr + (offsets["الظهر"] ?: 0)), "العصر" to f(asr + (offsets["العصر"] ?: 0)), "المغرب" to f(maghrib + (offsets["المغرب"] ?: 0)), "العشاء" to f(isha + (offsets["العشاء"] ?: 0)))
     }
 }
