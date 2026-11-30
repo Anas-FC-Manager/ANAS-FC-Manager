@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.provider.AlarmClock
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +65,25 @@ class MainActivity : ComponentActivity() {
                         } catch (_: ActivityNotFoundException) {
                             // The device has no app that can handle the standard alarm action.
                         }
+                    },
+                    onSettingsClick = { action ->
+                        val intent = Intent(action)
+                        try {
+                            startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
+                    },
+                    onFilesClick = {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                        }
+                        try {
+                            startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
                     }
                 )
             }
@@ -67,7 +92,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun HomeScreen(onAlarmClick: () -> Unit) {
+private fun HomeScreen(
+    onAlarmClick: () -> Unit,
+    onSettingsClick: (String) -> Unit,
+    onFilesClick: () -> Unit
+) {
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
         Column(
             modifier = Modifier.fillMaxSize().padding(22.dp),
@@ -96,6 +125,34 @@ private fun HomeScreen(onAlarmClick: () -> Unit) {
                 description = "افتح تطبيق الساعة واضبط منبهاً جديداً",
                 icon = { Icon(Icons.Rounded.Alarm, contentDescription = null, tint = Accent) },
                 onClick = onAlarmClick
+            )
+
+            ActionCard(
+                title = "شبكة Wi-Fi",
+                description = "افتح إعدادات الشبكة لإدارتها بنفسك",
+                icon = { Icon(Icons.Rounded.Wifi, contentDescription = null, tint = Accent) },
+                onClick = { onSettingsClick(Settings.ACTION_WIFI_SETTINGS) }
+            )
+
+            ActionCard(
+                title = "Bluetooth",
+                description = "افتح إعدادات البلوتوث الرسمية",
+                icon = { Icon(Icons.Rounded.Bluetooth, contentDescription = null, tint = Accent) },
+                onClick = { onSettingsClick(Settings.ACTION_BLUETOOTH_SETTINGS) }
+            )
+
+            ActionCard(
+                title = "الصوت ومستوى الصوت",
+                description = "افتح إعدادات الصوت في الهاتف",
+                icon = { Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = Accent) },
+                onClick = { onSettingsClick(Settings.ACTION_SOUND_SETTINGS) }
+            )
+
+            ActionCard(
+                title = "الملفات",
+                description = "اختر ملفاً من منتقي ملفات Android الآمن",
+                icon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = Accent) },
+                onClick = onFilesClick
             )
 
             ActionCard(
