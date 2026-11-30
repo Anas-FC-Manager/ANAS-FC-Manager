@@ -267,6 +267,74 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
     return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
 }
 
+@Composable private fun DhikrReminderPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(prefs.getBoolean("dhikr_reminders", false)) }
+    var status by remember { mutableStateOf("إشعار عادي كل ساعتين بعد الفجر حتى منتصف الليل.") }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        enabled = granted
+        prefs.edit().putBoolean("dhikr_reminders", granted).apply()
+        if (granted) DhikrReminderScheduler.scheduleNext(context) else DhikrReminderScheduler.cancel(context)
+        status = if (granted) "تم تفعيل التذكير." else "لم يتم السماح بالإشعارات."
+    }
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Text("تذكير الذكر", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("يصلك إشعار كل ساعتين بعد الفجر، ويتوقف عند منتصف الليل. لا يوجد صوت.", color = muted, lineHeight = 22.dp.value.sp)
+        Row(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("تفعيل التذكير", color = fg, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+            Switch(checked = enabled, onCheckedChange = { on ->
+                if (on && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                else {
+                    enabled = on
+                    prefs.edit().putBoolean("dhikr_reminders", on).apply()
+                    if (on) DhikrReminderScheduler.scheduleNext(context) else DhikrReminderScheduler.cancel(context)
+                    status = if (on) "تم تفعيل التذكير." else "تم إيقاف التذكير."
+                }
+            })
+        }
+        Text(status, color = muted, fontSize = 12.sp)
+        Text("قد يتأخر الإشعار قليلاً بسبب إدارة البطارية في أندرويد.", color = muted, fontSize = 12.sp)
+    }
+}
+private object DhikrReminderScheduler {
+    private const val CODE = 7303
+    fun scheduleNext(context: Context) {
+        val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("dhikr_reminders", false)) return
+        val now = java.time.LocalDateTime.now()
+        val today = LocalDate.now()
+        val fajrTime = java.time.LocalTime.parse(PrayerTimes.forDate(today, prayerOffsets(prefs)).first().second)
+        val fajr = today.atTime(fajrTime)
+        var candidate = fajr.plusHours(2)
+        while (!candidate.isAfter(now)) candidate = candidate.plusHours(2)
+        if (candidate.toLocalDate() != today || candidate.toLocalTime().isAfter(java.time.LocalTime.of(23, 59))) {
+            val tomorrow = today.plusDays(1)
+            val tomorrowFajr = java.time.LocalTime.parse(PrayerTimes.forDate(tomorrow, prayerOffsets(prefs)).first().second)
+            candidate = tomorrow.atTime(tomorrowFajr).plusHours(2)
+        }
+        val pi = PendingIntent.getBroadcast(context, CODE, Intent(context, DhikrReminderReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val millis = candidate.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
+    }
+    fun cancel(context: Context) {
+        val pi = PendingIntent.getBroadcast(context, CODE, Intent(context, DhikrReminderReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pi)
+    }
+}
+class DhikrReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("dhikr_reminders", false)) return
+        if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channel = "dhikr_reminders"
+            if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "تذكير الذكر", NotificationManager.IMPORTANCE_DEFAULT))
+            val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, channel) else android.app.Notification.Builder(context)
+            manager.notify(7303, builder.setSmallIcon(android.R.drawable.ic_menu_info_details).setContentTitle("تذكير الذكر").setContentText("لا تنسَ ذكر الله").setAutoCancel(true).build())
+        }
+        DhikrReminderScheduler.scheduleNext(context)
+    }
+}
 @Composable private fun PrayerNotificationsPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var enabled by remember { mutableStateOf(prefs.getBoolean("prayer_notifications", false)) }
@@ -347,7 +415,15 @@ class PrayerNotificationBootReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
             if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs)
+            if (prefs.getBoolean("dhikr_reminders", false)) DhikrReminderScheduler.scheduleNext(context)
         }
+    }
+}
+class ClockChangeReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs)
+        if (prefs.getBoolean("dhikr_reminders", false)) DhikrReminderScheduler.scheduleNext(context)
     }
 }
 @Composable private fun EntryCard(e: Entry, card: Color, fg: Color, muted: Color) {
