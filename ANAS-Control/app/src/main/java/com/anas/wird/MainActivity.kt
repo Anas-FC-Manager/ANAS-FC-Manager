@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
                         }
                         when(page) {
                             "الرئيسية" -> HomePage(card, fg, muted, dark, prefs, { page = it })
-                            "الأذكار" -> AdhkarPage(card, fg, muted)
+                            "الأذكار" -> AdhkarPage(card, fg, muted, prefs)
                             "التسبيح" -> Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
                                 Text("عداد التسبيح", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 var expanded by remember { mutableStateOf(false) }
@@ -94,7 +94,9 @@ class MainActivity : ComponentActivity() {
                             "القبلة" -> QiblaPage(card, fg, muted)
                             "التنبيهات" -> PrayerNotificationsPage(card, fg, muted, prefs)
                             "تذكير الذكر" -> DhikrReminderPage(card, fg, muted, prefs)
-                            else -> MorePage(card, fg, muted) { page = it }
+                            "المفضلة" -> FavoritesPage(card, fg, muted, prefs)
+                            "البحث" -> SearchPage(card, fg, muted, prefs)
+                            else -> MorePage(card, fg, muted, prefs) { page = it }
                         }
                     }
                 }
@@ -180,14 +182,14 @@ private val adhkar = listOf(
     }
 }
 
-@Composable private fun AdhkarPage(card: Color, fg: Color, muted: Color) {
+@Composable private fun AdhkarPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     var category by remember { mutableStateOf("الكل") }
     val categories = listOf("الكل", "الصباح والمساء", "أدعية", "أذكار عامة")
     val entries = when (category) { "الصباح والمساء" -> morningEvening; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> (morningEvening + duas + adhkar).distinctBy { it.text } }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("أذكار مختارة موثقة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
         item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { categories.forEach { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) } } }
-        items(entries) { EntryCard(it, card, fg, muted) }
+        items(entries) { EntryCard(it, card, fg, muted, prefs) }
         item { Text("هذه مجموعة مختارة وليست حصن المسلم كاملاً. المراجع مثبتة مع كل نص.", color = muted, fontSize = 12.sp) }
     }
 }
@@ -222,9 +224,11 @@ private val adhkar = listOf(
     }
 }
 
-@Composable private fun MorePage(card: Color, fg: Color, muted: Color, open: (String) -> Unit) {
+@Composable private fun MorePage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences, open: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        ActionRow("المفضلة", "الأذكار والآيات التي حفظتها", card, fg, muted) { open("المفضلة") }
+        ActionRow("البحث", "ابحث في الأذكار والآيات والأدعية", card, fg, muted) { open("البحث") }
         ActionRow("اتجاه القبلة", "زاوية القبلة من الخرطوم", card, fg, muted) { open("القبلة") }
         ActionRow("تنبيهات الصلاة", "إشعار عادي عند دخول وقت كل صلاة", card, fg, muted) { open("التنبيهات") }
         ActionRow("الأذكار المختارة", "أذكار صحيحة مع المصدر والتخريج", card, fg, muted) { open("الأذكار") }
@@ -436,9 +440,49 @@ class ClockChangeReceiver : BroadcastReceiver() {
         if (prefs.getBoolean("dhikr_reminders", false)) DhikrReminderScheduler.scheduleNext(context)
     }
 }
-@Composable private fun EntryCard(e: Entry, card: Color, fg: Color, muted: Color) {
+
+private fun allSavedEntries(): List<Entry> = (morningEvening + duas + adhkar + verses).distinctBy { it.title + it.text + it.source }
+
+@Composable private fun FavoritesPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    var refresh by remember { mutableIntStateOf(0) }
+    val saved = prefs.getStringSet("favorites", emptySet()) ?: emptySet()
+    val entries = allSavedEntries().filter { (it.title + "\u001f" + it.text + "\u001f" + it.source) in saved }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text("مفضلتك", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+        if (entries.isEmpty()) item { Text("لم تحفظ شيئاً بعد. اضغط علامة الحفظ بجانب أي ذكر أو آية.", color = muted) }
+        items(entries) { EntryCard(it, card, fg, muted, prefs) }
+    }
+}
+
+@Composable private fun SearchPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    var query by remember { mutableStateOf("") }
+    val results = allSavedEntries().filter {
+        query.isNotBlank() && (it.title.contains(query, true) || it.text.contains(query, true) || it.source.contains(query, true))
+    }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text("ابحث في وِرد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+        item {
+            OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("اكتب كلمة أو جزءاً من النص") }, singleLine = true,
+                trailingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) })
+        }
+        if (query.isNotBlank() && results.isEmpty()) item { Text("لا توجد نتائج مطابقة.", color = muted) }
+        items(results) { EntryCard(it, card, fg, muted, prefs) }
+    }
+}
+
+@Composable private fun EntryCard(e: Entry, card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences? = null) {
+    val key = e.title + "\u001f" + e.text + "\u001f" + e.source
+    val saved = prefs?.getStringSet("favorites", emptySet())?.contains(key) == true
     Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text(e.title, color = Gold, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(e.title, color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (prefs != null) IconButton(onClick = {
+                val current = prefs.getStringSet("favorites", emptySet())?.toMutableSet() ?: mutableSetOf()
+                if (current.contains(key)) current.remove(key) else current.add(key)
+                prefs.edit().putStringSet("favorites", current).apply()
+            }) { Icon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, contentDescription = "حفظ في المفضلة", tint = Gold) }
+        }
         Text(e.text, color = fg, fontSize = 19.sp, lineHeight = 33.sp, textAlign = TextAlign.Start)
         Text(e.source, color = muted, fontSize = 11.sp, lineHeight = 17.sp)
     }
