@@ -41,6 +41,27 @@ jobs:
       - name: Install Android platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Download and verify Quran text
+        working-directory: ANAS-Control
+        run: |
+          mkdir -p app/src/main/assets
+          curl -fL --retry 3 "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt&agree=true" -o app/src/main/assets/quran-uthmani.txt
+          echo "ac0724796cbbda0f4801470fbbd11d0f3c5802067bae0493466d0128b0c667af  app/src/main/assets/quran-uthmani.txt" | sha256sum --check -
+          test "$(wc -c < app/src/main/assets/quran-uthmani.txt)" -eq 1334737
+          test "$(wc -l < app/src/main/assets/quran-uthmani.txt)" -eq 6236
+          curl -fL --retry 3 "https://tanzil.net/res/text/metadata/quran-data.xml" -o app/src/main/assets/quran-data.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("app/src/main/assets/quran-data.xml").getroot()
+          suras = root.find("suras")
+          assert suras is not None
+          rows = suras.findall("sura")
+          assert len(rows) == 114, f"Expected 114 surahs, got {len(rows)}"
+          ayahs = sum(int(row.attrib["ayas"]) for row in rows)
+          assert ayahs == 6236, f"Expected 6236 ayahs, got {ayahs}"
+          print(f"Verified metadata: {len(rows)} surahs, {ayahs} ayahs")
+          PY
+
       - name: Build Anas Wird
         working-directory: ANAS-Control
         run: gradle --no-daemon assembleDebug
