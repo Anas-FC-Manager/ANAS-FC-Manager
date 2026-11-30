@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -74,7 +76,7 @@ class MainActivity : ComponentActivity() {
                             }
                             "الصلاة" -> PrayerPage(card, fg, muted, prefs)
                             "القبلة" -> QiblaPage(card, fg, muted)
-                            "الصوت" -> TtsPreviewPage(card, fg, muted)
+                            "التنبيهات" -> PrayerNotificationsPage(card, fg, muted, prefs)
                             else -> MorePage(card, fg, muted) { page = it }
                         }
                     }
@@ -190,7 +192,7 @@ private val adhkar = listOf(
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         ActionRow("اتجاه القبلة", "زاوية القبلة من الخرطوم", card, fg, muted) { open("القبلة") }
-        ActionRow("التنبيه الصوتي", "معاينة عبارة الصلاة بصوت اصطناعي عربي", card, fg, muted) { open("الصوت") }
+        ActionRow("تنبيهات الصلاة", "إشعار عادي عند دخول وقت كل صلاة", card, fg, muted) { open("التنبيهات") }
         ActionRow("حصن المسلم", "المحتوى الكامل قيد الإضافة والمراجعة", card, fg, muted) {}
         ActionRow("الموقع والخصوصية", "الخرطوم محددة افتراضياً، ولا يُطلب موقعك", card, fg, muted) {}
         Text("البوصلة الحية ستُضاف بعد اختبار توافق حساسات الهاتف.", color = muted, fontSize = 12.sp)
@@ -222,66 +224,89 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
     return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
 }
 
-@Composable private fun TtsPreviewPage(card: Color, fg: Color, muted: Color) {
+@Composable private fun PrayerNotificationsPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var engine by remember { mutableStateOf<TextToSpeech?>(null) }
-    var ready by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("جارٍ تهيئة محرك النطق...") }
-    var prayer by remember { mutableStateOf("الفجر") }
-    DisposableEffect(context) {
-        var tts: TextToSpeech? = null
-        tts = TextToSpeech(context) { result ->
-            if (result == TextToSpeech.SUCCESS) {
-                val languageResult = tts?.setLanguage(Locale("ar")) ?: TextToSpeech.LANG_MISSING_DATA
-                val supported = languageResult >= TextToSpeech.LANG_AVAILABLE
-                ready = supported
-                status = if (supported) "الصوت العربي متاح على جهازك." else "محرك الهاتف لا يحتوي على بيانات صوت عربية. ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام."
-                tts?.setSpeechRate(0.92f)
-                tts?.setPitch(1.0f)
-            } else {
-                ready = false
-                status = "تعذّر تشغيل محرك تحويل النص إلى كلام على هذا الهاتف."
-            }
+    var enabled by remember { mutableStateOf(prefs.getBoolean("prayer_notifications", false)) }
+    var status by remember { mutableStateOf("التنبيهات اختيارية وتعمل محلياً.") }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            enabled = true
+            prefs.edit().putBoolean("prayer_notifications", true).apply()
+            PrayerNotificationScheduler.scheduleNext(context, prefs)
+            status = "تم السماح بالإشعارات وتفعيلها."
+        } else {
+            enabled = false
+            prefs.edit().putBoolean("prayer_notifications", false).apply()
+            PrayerNotificationScheduler.cancel(context)
+            status = "لم يُسمح بالإشعارات. يمكنك تفعيلها من إعدادات التطبيق."
         }
-        engine = tts
-        onDispose { tts?.stop(); tts?.shutdown(); engine = null; ready = false }
     }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("معاينة التنبيه الصوتي", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("سيقول التطبيق: حان الآن وقت صلاة $prayer", color = fg, fontSize = 19.sp, lineHeight = 30.sp)
-        Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(15.dp)) {
-            Text("حالة الصوت", color = Gold, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(7.dp))
-            Text(status, color = muted, fontSize = 13.sp)
-        }
-        Text("اختر الصلاة للمعاينة", color = fg, fontWeight = FontWeight.SemiBold)
-        listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEach { name ->
-            Row(Modifier.fillMaxWidth().clickable { prayer = name }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = prayer == name, onClick = { prayer = name })
-                Text(name, color = fg)
+        Text("تنبيهات الصلاة", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("إشعار عادي عند دخول وقت الصلاة، من غير نطق صوتي أو تسجيل أذان.", color = muted, fontSize = 14.sp, lineHeight = 22.sp)
+        Row(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("تفعيل تنبيهات الصلوات الخمس", color = fg, fontWeight = FontWeight.Bold)
+                Text("مواقيت الخرطوم مع فروق الدقائق المضبوطة", color = muted, fontSize = 11.sp)
             }
+            Switch(checked = enabled, onCheckedChange = { checked ->
+                if (checked) {
+                    if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    else { enabled = true; prefs.edit().putBoolean("prayer_notifications", true).apply(); PrayerNotificationScheduler.scheduleNext(context, prefs); status = "تم تفعيل الإشعارات." }
+                } else { enabled = false; prefs.edit().putBoolean("prayer_notifications", false).apply(); PrayerNotificationScheduler.cancel(context); status = "تم إيقاف التنبيهات." }
+            })
         }
-        Button(onClick = {
-            val text = "حان الآن وقت صلاة $prayer"
-            engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "wird_prayer_preview")
-        }, enabled = ready, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Rounded.VolumeUp, null)
-            Spacer(Modifier.width(8.dp))
-            Text("استمع إلى المعاينة")
-        }
-        OutlinedButton(onClick = {
-            val settings = android.content.Intent("com.android.settings.TTS_SETTINGS")
-            settings.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { context.startActivity(settings) }
-        }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Rounded.Settings, null)
-            Spacer(Modifier.width(8.dp))
-            Text("إعدادات الصوت العربي في الهاتف")
-        }
-        Text("الصوت اصطناعي ويعتمد على محرك وبيانات النطق المثبتة في الهاتف. من إعدادات الصوت يمكنك تنزيل صوت عربي إذا كان المحرك يوفره. هذه الصفحة تختبر النطق فقط، ولا تعني أن التنبيه المجدول مفعّل.", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
+        Text(status, color = muted, fontSize = 12.sp)
+        Text("أندرويد قد يؤخر الإشعار قليلاً لتوفير البطارية. لا يحتاج التطبيق إلى الإنترنت أو الموقع.", color = muted, fontSize = 12.sp, lineHeight = 19.sp)
     }
 }
 
+private object PrayerNotificationScheduler {
+    private const val REQUEST_CODE = 7302
+    fun scheduleNext(context: Context, prefs: android.content.SharedPreferences) {
+        if (!prefs.getBoolean("prayer_notifications", false)) return
+        val now = java.time.LocalTime.now()
+        val today = PrayerTimes.forDate(LocalDate.now(), prayerOffsets(prefs))
+        val next = today.map { it.first to java.time.LocalTime.parse(it.second) }.firstOrNull { it.second.isAfter(now) }
+        val chosen = next ?: PrayerTimes.forDate(LocalDate.now().plusDays(1), prayerOffsets(prefs)).first().let { it.first to java.time.LocalTime.parse(it.second) }
+        val date = if (next == null) LocalDate.now().plusDays(1) else LocalDate.now()
+        val trigger = date.atTime(chosen.second).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val alarmIntent = Intent(context, PrayerNotificationReceiver::class.java).putExtra("prayer_name", chosen.first)
+        val pending = PendingIntent.getBroadcast(context, REQUEST_CODE, alarmIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+    }
+    fun cancel(context: Context) {
+        val alarmIntent = Intent(context, PrayerNotificationReceiver::class.java)
+        val pending = PendingIntent.getBroadcast(context, REQUEST_CODE, alarmIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+    }
+}
+
+class PrayerNotificationReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("prayer_notifications", false)) return
+        val prayer = intent.getStringExtra("prayer_name") ?: return
+        PrayerNotificationScheduler.scheduleNext(context, prefs)
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = "prayer_times"
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "تنبيهات الصلاة", NotificationManager.IMPORTANCE_DEFAULT))
+        val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, channel) else android.app.Notification.Builder(context)
+        val notification = builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("حان وقت صلاة $prayer").setContentText("أنس | وِرد • مواقيت الخرطوم").setAutoCancel(true).build()
+        manager.notify(7302, notification)
+    }
+}
+
+class PrayerNotificationBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
+            if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs)
+        }
+    }
+}
 @Composable private fun EntryCard(e: Entry, card: Color, fg: Color, muted: Color) {
     Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text(e.title, color = Gold, fontWeight = FontWeight.Bold)
