@@ -9,7 +9,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.speech.tts.TextToSpeech
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.rotate
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,6 +90,7 @@ class MainActivity : ComponentActivity() {
                             "الصلاة" -> PrayerPage(card, fg, muted, prefs)
                             "القبلة" -> QiblaPage(card, fg, muted)
                             "التنبيهات" -> PrayerNotificationsPage(card, fg, muted, prefs)
+                            "تذكير الذكر" -> DhikrReminderPage(card, fg, muted, prefs)
                             else -> MorePage(card, fg, muted) { page = it }
                         }
                     }
@@ -104,6 +110,12 @@ private val duas = listOf(
     Entry("دعاء اليوم", "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", "البقرة: 201"),
     Entry("دعاء اليوم", "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ", "أبو داود 1522، صحيح")
 )
+private val morningEvening = listOf(
+    Entry("سيد الاستغفار • صباحاً ومساءً", "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "صحيح البخاري 6306"),
+    Entry("ذكر الصباح والمساء", "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ", "صحيح مسلم 2723 • ورد الصباح، ويقال مساءً: أمسينا وأمسى الملك لله"),
+    Entry("التسبيح", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "صحيح البخاري 6405 • مائة مرة في اليوم"),
+    Entry("ذكر جامع", "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ", "سنن أبي داود 5068، وجامع الترمذي 3391")
+);
 private val adhkar = listOf(
     Entry("سيد الاستغفار", "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "صحيح البخاري 6306"),
     Entry("ذكر", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "صحيح البخاري 6405، مائة مرة في اليوم"),
@@ -160,10 +172,14 @@ private val adhkar = listOf(
 }
 
 @Composable private fun AdhkarPage(card: Color, fg: Color, muted: Color) {
+    var category by remember { mutableStateOf("الكل") }
+    val categories = listOf("الكل", "الصباح والمساء", "أدعية", "أذكار عامة")
+    val entries = when (category) { "الصباح والمساء" -> morningEvening; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> morningEvening + duas + adhkar }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("أذكار وأحاديث مختارة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
-        items(adhkar + duas) { EntryCard(it, card, fg, muted) }
-        item { Text("المحتوى المعروض حالياً مختار كبداية، وسيُستكمل حصن المسلم بعد مراجعة النصوص والتخريج.", color = muted, fontSize = 12.sp) }
+        item { Text("أذكار مختارة موثقة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
+        item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { categories.forEach { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) } } }
+        items(entries) { EntryCard(it, card, fg, muted) }
+        item { Text("هذه مجموعة مختارة وليست حصن المسلم كاملاً. المراجع مثبتة مع كل نص.", color = muted, fontSize = 12.sp) }
     }
 }
 
@@ -201,27 +217,46 @@ private val adhkar = listOf(
         Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         ActionRow("اتجاه القبلة", "زاوية القبلة من الخرطوم", card, fg, muted) { open("القبلة") }
         ActionRow("تنبيهات الصلاة", "إشعار عادي عند دخول وقت كل صلاة", card, fg, muted) { open("التنبيهات") }
-        ActionRow("حصن المسلم", "المحتوى الكامل قيد الإضافة والمراجعة", card, fg, muted) {}
+        ActionRow("الأذكار المختارة", "أذكار صحيحة مع المصدر والتخريج", card, fg, muted) { open("الأذكار") }
+        ActionRow("تذكير الذكر", "إشعار كل ساعتين من بعد الفجر حتى منتصف الليل", card, fg, muted) { open("تذكير الذكر") }
         ActionRow("الموقع والخصوصية", "الخرطوم محددة افتراضياً، ولا يُطلب موقعك", card, fg, muted) {}
-        Text("البوصلة الحية ستُضاف بعد اختبار توافق حساسات الهاتف.", color = muted, fontSize = 12.sp)
     }
 }
 
 @Composable private fun QiblaPage(card: Color, fg: Color, muted: Color) {
-    val bearing = remember { qiblaBearing(15.5007, 32.5599) }
-    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Text("اتجاه القبلة", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("من الخرطوم، دون الحاجة إلى صلاحية الموقع", color = muted)
-        Box(Modifier.size(250.dp).background(card, CircleShape), contentAlignment = Alignment.Center) {
-            Text("N", color = muted, modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp), fontWeight = FontWeight.Bold)
-            Text("↗", color = Gold, fontSize = 82.sp)
-            Text("اتجاه الكعبة", color = fg, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp), fontSize = 12.sp)
+    val context = LocalContext.current
+    val sm = remember { context.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
+    val sensor = remember { sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) }
+    var heading by remember { mutableFloatStateOf(Float.NaN) }
+    DisposableEffect(sensor) {
+        val listener = object : SensorEventListener {
+            val matrix = FloatArray(9)
+            val orientation = FloatArray(3)
+            override fun onSensorChanged(event: SensorEvent) {
+                SensorManager.getRotationMatrixFromVector(matrix, event.values)
+                SensorManager.getOrientation(matrix, orientation)
+                heading = (Math.toDegrees(orientation[0].toDouble()).toFloat() + 360f) % 360f
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
-        Text("زاوية القبلة: ${bearing.roundToInt()}° من الشمال الحقيقي", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text("هذه زاوية حسابية ثابتة للخرطوم وليست بوصلة حية. للحصول على اتجاه دقيق، استخدم بوصلة الهاتف بعد معايرتها.", color = muted, textAlign = TextAlign.Center, fontSize = 13.sp)
+        if (sensor != null) sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        onDispose { sm.unregisterListener(listener) }
+    }
+    val bearing = remember { qiblaBearing(15.5007, 32.5599) }.toFloat()
+    val angle = if (heading.isNaN()) bearing else (bearing - heading + 360f) % 360f
+    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Text("اتجاه القبلة", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("الخرطوم • دون صلاحية الموقع", color = muted)
+        Box(Modifier.size(250.dp).background(card, CircleShape), contentAlignment = Alignment.Center) {
+            Text("N", color = muted, modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp))
+            Text("➤", color = Gold, fontSize = 76.sp, modifier = Modifier.rotate(angle))
+            Text("الكعبة", color = fg, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
+        }
+        Text("زاوية القبلة: ${bearing.roundToInt()}° من الشمال", color = fg, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(if (sensor == null) "حساس الاتجاه غير متاح؛ المعروض زاوية حسابية فقط." else if (heading.isNaN()) "بانتظار الحساس. أبعد الهاتف عن المعادن والمغناطيس وحرّكه ببطء بشكل رقم 8 للمعايرة." else "اتجاه الهاتف: ${heading.roundToInt()}° • حرّك الهاتف ببطء للمعايرة", color = muted, textAlign = TextAlign.Center, fontSize = 12.sp)
+        Text("الحساس المغناطيسي قد يتأثر بالمعادن والمغناطيس. تأكد من الاتجاه في مكان مفتوح.", color = muted, textAlign = TextAlign.Center, fontSize = 12.sp)
     }
 }
-
 private fun qiblaBearing(lat: Double, lon: Double): Double {
     val kaabaLat = Math.toRadians(21.4225)
     val kaabaLon = Math.toRadians(39.8262)
