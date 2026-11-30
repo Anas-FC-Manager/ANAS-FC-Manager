@@ -41,10 +41,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.time.ZoneId
-
-private val PRAYER_ZONE: ZoneId = ZoneId.of("Africa/Khartoum")
 import kotlinx.coroutines.delay
 import kotlin.math.*
+
+private val PRAYER_ZONE: ZoneId = ZoneId.of("Africa/Khartoum")
 
 private val Green = Color(0xFF102B24)
 private val Panel = Color(0xFF1A3A30)
