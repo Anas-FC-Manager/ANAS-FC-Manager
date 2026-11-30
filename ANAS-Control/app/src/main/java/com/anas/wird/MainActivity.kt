@@ -140,7 +140,7 @@ private val adhkar = listOf(
     val v = verses[d.dayOfYear % verses.size]
     val dua = duas[d.dayOfYear % duas.size]
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        item { Column(Modifier.fillMaxWidth().background(if (dark) Panel else Color(0xFFE9E1CF), RoundedCornerShape(24.dp)).padding(20.dp)) { Text(d.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("ar"))), color = muted); Spacer(Modifier.height(13.dp)); Text("وَاذْكُرْ رَبَّكَ كَثِيرًا", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold); Text("ابدأ يومك بذكر الله", color = muted) } }
+        item { Column(Modifier.fillMaxWidth().background(if (dark) Panel else Color(0xFFE9E1CF), RoundedCornerShape(24.dp)).padding(20.dp)) { Text(d.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("ar"))), color = muted); Spacer(Modifier.height(13.dp)); Text("وَاذْكُرْ رَبَّكَ كَثِيرًا", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold); Text("مقتطف من سورة آل عمران: 41", color = muted, fontSize = 11.sp); Text("ابدأ يومك بذكر الله", color = muted) } }
         item { NextPrayerCard(card, fg, muted, prefs) }
         item { EntryCard(v, card, fg, muted) }
         item { EntryCard(dua, card, fg, muted) }
