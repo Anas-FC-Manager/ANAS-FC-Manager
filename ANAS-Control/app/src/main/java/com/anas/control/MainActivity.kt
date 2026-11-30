@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                         try {
                             startActivity(intent)
                         } catch (_: ActivityNotFoundException) {
-                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                            startActivity(Intent(AndroidSettings.ACTION_SETTINGS))
                         }
                     }
                 )
