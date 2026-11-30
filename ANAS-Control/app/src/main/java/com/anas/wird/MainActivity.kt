@@ -40,6 +40,9 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.time.ZoneId
+
+private val PRAYER_ZONE: ZoneId = ZoneId.of("Africa/Khartoum")
 import kotlinx.coroutines.delay
 import kotlin.math.*
 
@@ -103,9 +106,9 @@ class MainActivity : ComponentActivity() {
 private data class Entry(val title: String, val text: String, val source: String)
 private val dhikrList = listOf("سُبْحَانَ اللَّهِ", "الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ", "أَسْتَغْفِرُ اللَّهَ", "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ")
 private val verses = listOf(
-    Entry("آية اليوم", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", "سورة الرعد: 28 • المعنى: تطمئن القلوب وتأنس بذكر الله ووعده. تفسير السعدي، تفسير الآية."),
+    Entry("آية اليوم", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", "مقتطف من سورة الرعد: 28 • المعنى: تطمئن القلوب وتأنس بذكر الله ووعده. تفسير السعدي، تفسير الآية."),
     Entry("آية اليوم", "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", "سورة البقرة: 152 • المعنى: اذكروا الله بالطاعة يذكركم بالثواب والرحمة. تفسير السعدي، تفسير الآية."),
-    Entry("آية", "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا ۝ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ", "سورة الطلاق: 2-3 • المعنى: التقوى سبب للمخرج من الشدائد والرزق من حيث لا يتوقع العبد. تفسير السعدي، تفسير الآيتين."),
+    Entry("آية", "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا ۝ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ", "مقتطفان من سورة الطلاق: 2-3 • المعنى: التقوى سبب للمخرج من الشدائد والرزق من حيث لا يتوقع العبد. تفسير السعدي، تفسير الآيتين."),
     Entry("آية", "إِنَّ مَعَ الْعُسْرِ يُسْرًا", "سورة الشرح: 6 • المعنى: مع الشدة يسر من الله، وفي الآية تثبيت ورجاء. تفسير السعدي، تفسير الآية."),
     Entry("آية", "وَقُل رَّبِّ زِدْنِي عِلْمًا", "سورة طه: 114 • دعاء بطلب الزيادة من العلم النافع. تفسير السعدي، تفسير الآية.")
 )
@@ -128,7 +131,7 @@ private val adhkar = listOf(
 )
 
 @Composable private fun HomePage(card: Color, fg: Color, muted: Color, dark: Boolean, prefs: android.content.SharedPreferences, open: (String) -> Unit) {
-    val d = LocalDate.now()
+    val d = LocalDate.now(PRAYER_ZONE)
     val v = verses[d.dayOfYear % verses.size]
     val dua = duas[d.dayOfYear % duas.size]
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -136,7 +139,7 @@ private val adhkar = listOf(
         item { NextPrayerCard(card, fg, muted, prefs) }
         item { EntryCard(v, card, fg, muted) }
         item { EntryCard(dua, card, fg, muted) }
-        item { EntryCard(Entry("تفسير مختصر", "وَبَشِّرِ الصَّابِرِينَ", "البقرة: 155 • البشارة للصابرين على أقدار الله، مع الاستعانة بالصبر والصلاة. تفسير السعدي، تفسير الآية."), card, fg, muted) }
+        item { EntryCard(Entry("تفسير مختصر", "وَبَشِّرِ الصَّابِرِينَ", "مقتطف من سورة البقرة: 155 • البشارة للصابرين على أقدار الله، مع الاستعانة بالصبر والصلاة. تفسير السعدي، تفسير الآية."), card, fg, muted) }
         item { Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) { Text("مواقيت الصلاة • الخرطوم", color = fg, fontWeight = FontWeight.Bold); PrayerTimes.forDate(d, prayerOffsets(prefs)).forEach { Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = muted); Text(it.second, color = fg, fontWeight = FontWeight.SemiBold) } }; TextButton(onClick = { open("الصلاة") }) { Text("الجدول الأسبوعي") } } }
         item { ActionRow("الأذكار والأحاديث", "نصوص مع مصادرها", card, fg, muted) { open("الأذكار") } }
         item { ActionRow("عداد التسبيح", "عداد محلي يحفظ العدد", card, fg, muted) { open("التسبيح") } }
@@ -145,20 +148,20 @@ private val adhkar = listOf(
 
 
 @Composable private fun NextPrayerCard(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
-    var now by remember { mutableStateOf(java.time.LocalTime.now()) }
+    var now by remember { mutableStateOf(java.time.LocalTime.now(PRAYER_ZONE)) }
     LaunchedEffect(Unit) {
         while (true) {
-            now = java.time.LocalTime.now()
+            now = java.time.LocalTime.now(PRAYER_ZONE)
             delay(1000)
         }
     }
     val offsets = prayerOffsets(prefs)
-    val prayers = PrayerTimes.forDate(LocalDate.now(), offsets)
+    val prayers = PrayerTimes.forDate(LocalDate.now(PRAYER_ZONE), offsets)
     val next = prayers.map { it.first to java.time.LocalTime.parse(it.second) }
         .firstOrNull { it.second.isAfter(now) }
     val nextName = next?.first ?: "الفجر"
-    val nextTime = next?.second ?: java.time.LocalTime.parse(PrayerTimes.forDate(LocalDate.now().plusDays(1), offsets).first().second)
-    val targetDate = if (next == null) LocalDate.now().plusDays(1) else LocalDate.now()
+    val nextTime = next?.second ?: java.time.LocalTime.parse(PrayerTimes.forDate(LocalDate.now(PRAYER_ZONE).plusDays(1), offsets).first().second)
+    val targetDate = if (next == null) LocalDate.now(PRAYER_ZONE).plusDays(1) else LocalDate.now(PRAYER_ZONE)
     val target = targetDate.atTime(nextTime)
     val seconds = java.time.Duration.between(now, target).seconds.coerceAtLeast(0)
     val hours = seconds / 3600
@@ -210,7 +213,7 @@ private val adhkar = listOf(
             }
         }
         items((0..6).toList()) { n ->
-            val date = LocalDate.now().plusDays(n.toLong())
+            val date = LocalDate.now(PRAYER_ZONE).plusDays(n.toLong())
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) {
                 Text(date.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("ar"))), color = fg, fontWeight = FontWeight.Bold)
                 PrayerTimes.forDate(date, prayerOffsets(prefs)).forEach { p -> Row(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(p.first, color = muted); Text(p.second, color = fg, fontWeight = FontWeight.SemiBold) } }
@@ -308,8 +311,8 @@ private object DhikrReminderScheduler {
     fun scheduleNext(context: Context) {
         val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("dhikr_reminders", false)) return
-        val now = java.time.LocalDateTime.now()
-        val today = LocalDate.now()
+        val now = java.time.LocalDateTime.now(PRAYER_ZONE)
+        val today = LocalDate.now(PRAYER_ZONE)
         val fajrTime = java.time.LocalTime.parse(PrayerTimes.forDate(today, prayerOffsets(prefs)).first().second)
         val fajr = today.atTime(fajrTime)
         var candidate = fajr.plusHours(2)
@@ -320,7 +323,7 @@ private object DhikrReminderScheduler {
             candidate = tomorrow.atTime(tomorrowFajr).plusHours(2)
         }
         val pi = PendingIntent.getBroadcast(context, CODE, Intent(context, DhikrReminderReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val millis = candidate.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val millis = candidate.atZone(PRAYER_ZONE).toInstant().toEpochMilli()
         (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
     }
     fun cancel(context: Context) {
@@ -383,12 +386,12 @@ private object PrayerNotificationScheduler {
     private const val REQUEST_CODE = 7302
     fun scheduleNext(context: Context, prefs: android.content.SharedPreferences) {
         if (!prefs.getBoolean("prayer_notifications", false)) return
-        val now = java.time.LocalTime.now()
-        val today = PrayerTimes.forDate(LocalDate.now(), prayerOffsets(prefs))
+        val now = java.time.LocalTime.now(PRAYER_ZONE)
+        val today = PrayerTimes.forDate(LocalDate.now(PRAYER_ZONE), prayerOffsets(prefs))
         val next = today.map { it.first to java.time.LocalTime.parse(it.second) }.firstOrNull { it.second.isAfter(now) }
-        val chosen = next ?: PrayerTimes.forDate(LocalDate.now().plusDays(1), prayerOffsets(prefs)).first().let { it.first to java.time.LocalTime.parse(it.second) }
-        val date = if (next == null) LocalDate.now().plusDays(1) else LocalDate.now()
-        val trigger = date.atTime(chosen.second).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val chosen = next ?: PrayerTimes.forDate(LocalDate.now(PRAYER_ZONE).plusDays(1), prayerOffsets(prefs)).first().let { it.first to java.time.LocalTime.parse(it.second) }
+        val date = if (next == null) LocalDate.now(PRAYER_ZONE).plusDays(1) else LocalDate.now(PRAYER_ZONE)
+        val trigger = date.atTime(chosen.second).atZone(PRAYER_ZONE).toInstant().toEpochMilli()
         val alarmIntent = Intent(context, PrayerNotificationReceiver::class.java).putExtra("prayer_name", chosen.first)
         val pending = PendingIntent.getBroadcast(context, REQUEST_CODE, alarmIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -452,7 +455,7 @@ private fun prayerOffsets(prefs: android.content.SharedPreferences): Map<String,
 private object PrayerTimes {
     private const val LAT = 15.5007
     private const val LON = 32.5599
-    fun today() = forDate(LocalDate.now())
+    fun today() = forDate(LocalDate.now(PRAYER_ZONE))
     fun forDate(date: LocalDate, offsets: Map<String, Int> = emptyMap()): List<Pair<String, String>> {
         val g = 2.0 * Math.PI / 365.0 * (date.dayOfYear - 1)
         val eq = 229.18 * (0.000075 + 0.001868*cos(g) - 0.032077*sin(g) - 0.014615*cos(2*g) - 0.040849*sin(2*g))
