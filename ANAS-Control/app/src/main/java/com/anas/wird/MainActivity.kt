@@ -1,6 +1,10 @@
 package com.anas.wird
 
 import android.os.Bundle
+import android.util.Xml
+import org.xmlpull.v1.XmlPullParser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.app.NotificationChannel
@@ -91,6 +95,7 @@ class MainActivity : ComponentActivity() {
                                 Text("يُحفظ العدد على هذا الهاتف فقط.", color = muted, fontSize = 12.sp)
                             }
                             "الصلاة" -> PrayerPage(card, fg, muted, prefs)
+                            "المصحف" -> QuranPage(card, fg, muted, prefs)
                             "القبلة" -> QiblaPage(card, fg, muted)
                             "التنبيهات" -> PrayerNotificationsPage(card, fg, muted, prefs)
                             "تذكير الذكر" -> DhikrReminderPage(card, fg, muted, prefs)
@@ -109,6 +114,9 @@ class MainActivity : ComponentActivity() {
 }
 
 private data class Entry(val title: String, val text: String, val source: String)
+private data class QuranSurah(val number: Int, val name: String, val ayahCount: Int, val revelation: String)
+private data class QuranVerse(val surah: Int, val ayah: Int, val text: String)
+private data class QuranBook(val surahs: List<QuranSurah>, val verses: List<QuranVerse>)
 private val dhikrList = listOf("سُبْحَانَ اللَّهِ", "الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ", "أَسْتَغْفِرُ اللَّهَ", "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ")
 private val verses = listOf(
     Entry("آية اليوم", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", "مقتطف من سورة الرعد: 28 • المعنى: تطمئن القلوب وتأنس بذكر الله ووعده. تفسير السعدي، تفسير الآية."),
@@ -230,6 +238,7 @@ private val adhkar = listOf(
 @Composable private fun MorePage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences, open: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        ActionRow("المصحف الشريف", "القرآن الكريم كاملاً بالرسم العثماني، مع البحث والحفظ", card, fg, muted) { open("المصحف") }
         ActionRow("المفضلة", "الأذكار والآيات التي حفظتها", card, fg, muted) { open("المفضلة") }
         ActionRow("البحث", "ابحث في الأذكار والآيات والأدعية", card, fg, muted) { open("البحث") }
         ActionRow("رحلتي مع الوِرد", "أهداف يومية وتقويم للاستمرارية", card, fg, muted) { open("رحلتي") }
@@ -585,6 +594,203 @@ class ClockChangeReceiver : BroadcastReceiver() {
 }
 
 private fun allSavedEntries(): List<Entry> = (morningEvening + duas + adhkar + verses).distinctBy { it.title + it.text + it.source }
+
+private fun normalizeQuranSearch(value: String): String =
+    java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFC)
+        .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
+        .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+        .replace('ى', 'ي').replace('ؤ', 'و').replace('ئ', 'ي')
+        .trim()
+
+@Composable private fun QuranPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    val context = LocalContext.current
+    var book by remember { mutableStateOf<QuranBook?>(null) }
+    var loadError by remember { mutableStateOf(false) }
+    var selectedSurah by remember { mutableIntStateOf(0) }
+    var query by remember { mutableStateOf("") }
+    var showBookmarks by remember { mutableStateOf(false) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val bookmarks = remember(refresh) { prefs.getStringSet("quran_bookmarks", emptySet())?.toSet() ?: emptySet() }
+
+    LaunchedEffect(Unit) {
+        try {
+            val loaded = withContext(Dispatchers.IO) {
+                val surahs = mutableListOf<QuranSurah>()
+                context.assets.open("quran-data.xml").use { input ->
+                    val parser = Xml.newPullParser()
+                    parser.setInput(input, "UTF-8")
+                    var event = parser.eventType
+                    while (event != XmlPullParser.END_DOCUMENT) {
+                        if (event == XmlPullParser.START_TAG && parser.name == "sura") {
+                            val number = parser.getAttributeValue(null, "index")?.toIntOrNull() ?: 0
+                            val count = parser.getAttributeValue(null, "ayas")?.toIntOrNull() ?: 0
+                            val name = parser.getAttributeValue(null, "name") ?: ""
+                            val type = parser.getAttributeValue(null, "type") ?: ""
+                            if (number in 1..114 && count > 0 && name.isNotBlank()) {
+                                surahs.add(QuranSurah(number, name, count, type))
+                            }
+                        }
+                        event = parser.next()
+                    }
+                }
+                val lines = context.assets.open("quran-uthmani.txt").bufferedReader(Charsets.UTF_8).use { reader ->
+                    reader.readLines().map { it.trim() }.filter { it.isNotEmpty() }
+                }
+                require(surahs.size == 114) { "عدد السور في بيانات المصدر غير مكتمل" }
+                require(surahs.sumOf { it.ayahCount } == 6236) { "مجموع الآيات في بيانات المصدر غير صحيح" }
+                require(lines.size == 6236) { "عدد أسطر المصحف لا يساوي 6236" }
+                val verses = ArrayList<QuranVerse>(6236)
+                var cursor = 0
+                surahs.forEach { surah ->
+                    repeat(surah.ayahCount) { ayahIndex ->
+                        verses.add(QuranVerse(surah.number, ayahIndex + 1, lines[cursor++]))
+                    }
+                }
+                QuranBook(surahs.sortedBy { it.number }, verses)
+            }
+            book = loaded
+        } catch (_: Exception) {
+            loadError = true
+        }
+    }
+
+    val currentBook = book
+    val lastSurah = prefs.getInt("quran_last_surah", 1).coerceIn(1, 114)
+    val lastAyah = prefs.getInt("quran_last_ayah", 1).coerceAtLeast(1)
+    val normalizedQuery = remember(query) { normalizeQuranSearch(query) }
+
+    if (currentBook == null) {
+        Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            if (loadError) {
+                Text("تعذّر تحميل بيانات المصحف.", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("لم نعرض نصاً بديلاً حتى لا نعرّض الآيات للخطأ. يرجى إعادة بناء التطبيق بعد تنزيل بيانات المصدر.", color = muted, textAlign = TextAlign.Center)
+            } else {
+                CircularProgressIndicator(color = Gold)
+                Spacer(Modifier.height(12.dp))
+                Text("جارٍ التحقق من بيانات المصحف...", color = muted)
+            }
+        }
+        return
+    }
+
+    if (selectedSurah == 0) {
+        val searchResults = if (normalizedQuery.isBlank()) emptyList() else currentBook.verses.asSequence()
+            .filter { normalizeQuranSearch(it.text).contains(normalizedQuery) }
+            .take(100)
+            .toList()
+        val savedResults = if (showBookmarks) currentBook.verses.filter { "${it.surah}:${it.ayah}" in bookmarks } else emptyList()
+        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { Text("المصحف الشريف", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+            item { Text("رواية حفص عن عاصم • الرسم العثماني • نص تنزيل", color = muted, fontSize = 12.sp) }
+            item {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it; showBookmarks = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("ابحث في آيات القرآن") },
+                    trailingIcon = { Icon(Icons.Rounded.Search, contentDescription = "بحث") }
+                )
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { selectedSurah = lastSurah; query = ""; showBookmarks = false }) {
+                        Icon(Icons.Rounded.Bookmark, null); Text("متابعة القراءة • $lastSurah:$lastAyah")
+                    }
+                    OutlinedButton(onClick = { showBookmarks = !showBookmarks; query = "" }) {
+                        Icon(Icons.Rounded.Bookmarks, null); Text(if (showBookmarks) "السور" else "المحفوظات")
+                    }
+                }
+            }
+            if (normalizedQuery.isNotBlank()) {
+                item { Text("نتائج البحث: ${searchResults.size}${if (searchResults.size == 100) "+" else ""}", color = Gold, fontWeight = FontWeight.Bold) }
+                items(searchResults, key = { "search-${it.surah}-${it.ayah}" }) { verse ->
+                    Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).clickable {
+                        selectedSurah = verse.surah
+                        prefs.edit().putInt("quran_last_surah", verse.surah).putInt("quran_last_ayah", verse.ayah).apply()
+                    }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("${currentBook.surahs[verse.surah - 1].name} • الآية ${verse.ayah}", color = Gold, fontWeight = FontWeight.Bold)
+                        Text(verse.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp, textAlign = TextAlign.Start)
+                    }
+                }
+            } else if (showBookmarks) {
+                item { Text("الآيات المحفوظة", color = Gold, fontWeight = FontWeight.Bold) }
+                if (savedResults.isEmpty()) item { Text("لم تحفظ آيات بعد.", color = muted) }
+                items(savedResults, key = { "saved-${it.surah}-${it.ayah}" }) { verse ->
+                    Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).clickable {
+                        selectedSurah = verse.surah
+                    }.padding(14.dp)) {
+                        Text("${currentBook.surahs[verse.surah - 1].name} • ${verse.ayah}", color = Gold, fontWeight = FontWeight.Bold)
+                        Text(verse.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp)
+                    }
+                }
+            } else {
+                item { Text("السور • 114 سورة • 6236 آية", color = Gold, fontWeight = FontWeight.Bold) }
+                items(currentBook.surahs, key = { it.number }) { surah ->
+                    Row(
+                        Modifier.fillMaxWidth().background(card, RoundedCornerShape(14.dp)).clickable {
+                            selectedSurah = surah.number
+                            query = ""
+                        }.padding(15.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(surah.number.toString(), color = Gold, modifier = Modifier.width(36.dp), fontWeight = FontWeight.Bold)
+                        Column(Modifier.weight(1f)) {
+                            Text(surah.name, color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("${surah.ayahCount} آية • ${if (surah.revelation == "Meccan") "مكية" else "مدنية"}", color = muted, fontSize = 11.sp)
+                        }
+                        Icon(Icons.Rounded.ChevronLeft, null, tint = Gold)
+                    }
+                }
+            }
+            item {
+                Text("مصدر النص: مشروع تنزيل Tanzil، الإصدار العثماني 1.1. يُعرض النص كما ورد دون تعديل. راجع tanzil.net.", color = muted, fontSize = 11.sp)
+            }
+        }
+    } else {
+        val surah = currentBook.surahs[selectedSurah - 1]
+        val verses = currentBook.verses.filter { it.surah == selectedSurah }
+        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { selectedSurah = 0 }) { Icon(Icons.Rounded.ArrowBack, "رجوع", tint = Gold) }
+                    Column(Modifier.weight(1f)) {
+                        Text(surah.name, color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text("سورة ${surah.number} • ${surah.ayahCount} آية", color = muted, fontSize = 12.sp)
+                    }
+                    IconButton(onClick = {
+                        selectedSurah = if (selectedSurah == 114) 1 else selectedSurah + 1
+                    }) { Icon(Icons.Rounded.SkipNext, "السورة التالية", tint = Gold) }
+                }
+            }
+            if (selectedSurah != 1 && selectedSurah != 9) {
+                item {
+                    Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", color = Gold, fontSize = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                }
+            }
+            items(verses, key = { "ayah-${it.surah}-${it.ayah}" }) { verse ->
+                val isSaved = "${verse.surah}:${verse.ayah}" in bookmarks
+                Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("﴿${verse.ayah}﴾", color = Gold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        IconButton(onClick = {
+                            val updated = bookmarks.toMutableSet()
+                            val key = "${verse.surah}:${verse.ayah}"
+                            if (isSaved) updated.remove(key) else updated.add(key)
+                            prefs.edit().putStringSet("quran_bookmarks", updated).apply()
+                            refresh++
+                        }) { Icon(if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, contentDescription = "حفظ الآية", tint = Gold) }
+                        TextButton(onClick = {
+                            prefs.edit().putInt("quran_last_surah", verse.surah).putInt("quran_last_ayah", verse.ayah).apply()
+                        }) { Text("موضع القراءة", fontSize = 11.sp) }
+                    }
+                    Text(verse.text, color = fg, fontSize = 23.sp, lineHeight = 43.sp, textAlign = TextAlign.Start)
+                }
+            }
+            item { Text("النص العثماني من مشروع تنزيل Tanzil • لا يُعدّل داخل التطبيق.", color = muted, fontSize = 11.sp) }
+        }
+    }
+}
 
 @Composable private fun FavoritesPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     var refresh by remember { mutableIntStateOf(0) }
