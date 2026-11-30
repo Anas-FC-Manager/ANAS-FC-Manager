@@ -50,7 +50,7 @@ jobs:
           echo "Downloaded Quran text: $(wc -c < app/src/main/assets/quran-uthmani.txt) bytes"
           python3 - <<'PY'
           from pathlib import Path
-          lines = Path("app/src/main/assets/quran-uthmani.txt").read_text(encoding="utf-8").splitlines()
+          lines = [line for line in Path("app/src/main/assets/quran-uthmani.txt").read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
           assert len(lines) == 6236, f"Expected 6236 ayahs, got {len(lines)}"
           print(f"Verified Quran text: {len(lines)} ayahs")
           PY
