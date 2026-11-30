@@ -514,14 +514,57 @@ class ClockChangeReceiver : BroadcastReceiver() {
 }
 
 @Composable private fun ReflectionPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
-    var note by remember { mutableStateOf(prefs.getString("reflection_note", "") ?: "") }
+    var note by remember { mutableStateOf("") }
+    var notes by remember {
+        mutableStateOf(
+            prefs.getStringSet("reflection_notes", emptySet())?.toList()
+                ?: listOfNotNull(prefs.getString("reflection_note", null)?.takeIf { it.isNotBlank() })
+        )
+    }
     var saved by remember { mutableStateOf("تُحفظ ملاحظاتك على هذا الهاتف فقط.") }
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("دفتر التدبر", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("دوّن آية أو فائدة أو خاطرة تريد الرجوع إليها.", color = muted)
-        OutlinedTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth().weight(1f), placeholder = { Text("اكتب ملاحظتك هنا...") })
-        Button(onClick = { prefs.edit().putString("reflection_note", note).apply(); saved = "تم حفظ الملاحظة محلياً." }, modifier = Modifier.fillMaxWidth()) { Text("حفظ الملاحظة") }
+        Text("دوّن آية أو فائدة أو خاطرة، واحتفظ بأكثر من ملاحظة.", color = muted)
+        OutlinedTextField(
+            value = note,
+            onValueChange = { note = it },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
+            placeholder = { Text("اكتب ملاحظتك هنا...") }
+        )
+        Button(
+            onClick = {
+                val body = note.trim()
+                if (body.isNotEmpty()) {
+                    val stamp = java.time.LocalDateTime.now(PRAYER_ZONE).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                    val record = "$stamp\n$body"
+                    val updated = (prefs.getStringSet("reflection_notes", emptySet())?.toMutableSet() ?: mutableSetOf()).apply { add(record) }
+                    prefs.edit().putStringSet("reflection_notes", updated).apply()
+                    notes = updated.toList().sortedDescending()
+                    note = ""
+                    saved = "تم حفظ الملاحظة محلياً."
+                }
+            },
+            enabled = note.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("إضافة الملاحظة") }
         Text(saved, color = muted, fontSize = 12.sp)
+        Text("ملاحظاتك السابقة", color = Gold, fontWeight = FontWeight.Bold)
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (notes.isEmpty()) item { Text("لا توجد ملاحظات محفوظة بعد.", color = muted) }
+            items(notes.sortedDescending()) { entry ->
+                Row(
+                    Modifier.fillMaxWidth().background(card, RoundedCornerShape(14.dp)).padding(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Text(entry, color = fg, modifier = Modifier.weight(1f), lineHeight = 22.sp)
+                    IconButton(onClick = {
+                        val updated = (prefs.getStringSet("reflection_notes", emptySet())?.toMutableSet() ?: mutableSetOf()).apply { remove(entry) }
+                        prefs.edit().putStringSet("reflection_notes", updated).apply()
+                        notes = updated.toList().sortedDescending()
+                    }) { Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف الملاحظة", tint = muted) }
+                }
+            }
+        }
     }
 }
 
