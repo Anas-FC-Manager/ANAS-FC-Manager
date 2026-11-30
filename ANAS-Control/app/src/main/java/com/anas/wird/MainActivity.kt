@@ -451,7 +451,8 @@ class ClockChangeReceiver : BroadcastReceiver() {
 @Composable private fun JourneyPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val today = LocalDate.now(PRAYER_ZONE).toString()
     var target by remember { mutableIntStateOf(prefs.getInt("daily_target", 1)) }
-    var done by remember { mutableStateOf(prefs.getBoolean("journey_done_$today", false)) }
+    var progress by remember(today) { mutableIntStateOf(prefs.getInt("journey_progress_$today", 0)) }
+    var done by remember(today) { mutableStateOf(prefs.getBoolean("journey_done_$today", false)) }
     val completed = (0..29).count { prefs.getBoolean("journey_done_" + LocalDate.now(PRAYER_ZONE).minusDays(it.toLong()).toString(), false) }
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("رحلتك مع الوِرد", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
@@ -460,19 +461,46 @@ class ClockChangeReceiver : BroadcastReceiver() {
                 Text("هدفك اليومي", color = Gold, fontWeight = FontWeight.Bold)
                 Text("اختر ورداً بسيطاً تستطيع المحافظة عليه.", color = muted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("عدد الأذكار أو الصفحات", color = fg, modifier = Modifier.weight(1f))
+                    Text("هدف الأذكار أو الصفحات", color = fg, modifier = Modifier.weight(1f))
                     IconButton(onClick = { target = (target - 1).coerceAtLeast(1); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Remove, null, tint = Gold) }
                     Text("$target", color = fg, fontSize = 22.sp)
                     IconButton(onClick = { target = (target + 1).coerceAtMost(100); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Add, null, tint = Gold) }
                 }
-                Button(onClick = { done = !done; prefs.edit().putBoolean("journey_done_$today", done).apply() }) { Text(if (done) "تم إنجاز ورد اليوم ✓" else "تسجيل إنجاز اليوم") }
-                Text(if (done) "بارك الله في وقتك، تقبّل الله منك." else "خذها بهدوء، الاستمرار أهم من الضغط.", color = muted)
+                Text("إنجازك اليوم", color = fg, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                    IconButton(onClick = { progress = (progress - 1).coerceAtLeast(0); prefs.edit().putInt("journey_progress_$today", progress).apply() }) { Icon(Icons.Rounded.RemoveCircleOutline, null, tint = Gold) }
+                    Text("$progress / $target", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    IconButton(onClick = { progress = (progress + 1).coerceAtMost(10000); prefs.edit().putInt("journey_progress_$today", progress).apply() }) { Icon(Icons.Rounded.AddCircleOutline, null, tint = Gold) }
+                }
+                LinearProgressIndicator(progress = { (progress.toFloat() / target.toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Gold)
+                Button(
+                    onClick = { done = !done; prefs.edit().putBoolean("journey_done_$today", done).apply() },
+                    enabled = progress >= target || done
+                ) { Text(if (done) "إلغاء تسجيل الإنجاز" else "تسجيل إنجاز اليوم") }
+                Text(
+                    when {
+                        done -> "بارك الله في وقتك، تقبّل الله منك."
+                        progress >= target -> "أتممت هدفك اليوم، يمكنك تسجيل الإنجاز."
+                        else -> "خذها بهدوء، الاستمرار أهم من الضغط."
+                    },
+                    color = muted
+                )
             }
         }
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("تقويم الاستمرارية • آخر 30 يوماً", color = Gold, fontWeight = FontWeight.Bold)
                 Text("أيام الإنجاز: $completed من 30", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    when {
+                        completed >= 30 -> "إنجاز الثلاثين يوماً"
+                        completed >= 7 -> "إنجاز أسبوع من الأيام المكتملة"
+                        completed >= 1 -> "بداية طيبة، واصل برفق"
+                        else -> "ابدأ بهدف صغير يناسب يومك"
+                    },
+                    color = muted,
+                    fontSize = 12.sp
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     (29 downTo 0).forEach { n ->
                         val key = "journey_done_" + LocalDate.now(PRAYER_ZONE).minusDays(n.toLong()).toString()
