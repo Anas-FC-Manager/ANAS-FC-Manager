@@ -638,7 +638,7 @@ private fun normalizeQuranSearch(value: String): String =
                     }
                 }
                 val lines = context.assets.open("quran-uthmani.txt").bufferedReader(Charsets.UTF_8).use { reader ->
-                    reader.readLines().filter { it.isNotEmpty() }
+                    reader.readLines().filter { it.isNotEmpty() && !it.startsWith("#") }
                 }
                 require(surahs.size == 114) { "عدد السور في بيانات المصدر غير مكتمل" }
                 require(surahs.sumOf { it.ayahCount } == 6236) { "مجموع الآيات في التوزيع القرآني غير صحيح" }
