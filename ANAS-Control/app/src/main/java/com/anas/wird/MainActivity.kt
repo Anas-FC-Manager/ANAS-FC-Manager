@@ -286,6 +286,14 @@ private val adhkar = listOf(
                 TextButton(onClick = { open("المصحف") }) { Text("افتح المصحف") }
             }
         }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("فائدة تفسيرية", color = Gold, fontWeight = FontWeight.Bold)
+                Text("وَبَشِّرِ الصَّابِرِينَ", color = fg, fontSize = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text("البشارة للصابرين على أقدار الله، مع الاستعانة بالصبر والصلاة. خلاصة تفسير السعدي لسورة البقرة: 155.", color = muted, fontSize = 12.sp, lineHeight = 20.sp)
+                TextButton(onClick = { open("دفتر التدبر") }) { Text("دوّن فائدة أو تدبراً") }
+            }
+        }
         if (showDua) item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("دعاء اليوم", color = Gold, fontWeight = FontWeight.Bold)
