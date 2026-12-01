@@ -243,10 +243,10 @@ private val adhkar = listOf(
     var showQuickActions by remember { mutableStateOf(prefs.getBoolean("home_quick_actions", true)) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item {
-            Column(Modifier.fillMaxWidth().background(if (dark) Color(0xFF29271F) else Color(0xFFECE4D2), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(if (dark) Color(0xFF0D6B50) else Color(0xFFF3EBDD), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(today.format(DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", Locale("ar"))), color = muted, fontSize = 12.sp)
-                Text("أنس | وِرد+", color = fg, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-                Text("مساحتك اليومية للقرآن والذكر والعبادة", color = muted, fontSize = 13.sp)
+                Text("أنس | وِرد", color = fg, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                Text("وِردٌ يجمع القلب • رفيقك اليومي للقرآن والذكر", color = muted, fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = { open("المصحف") }, label = { Text("متابعة القرآن") }, leadingIcon = { Icon(Icons.Rounded.MenuBook, null) })
                     AssistChip(onClick = { open("الأذكار") }, label = { Text("مكتبة الأذكار") }, leadingIcon = { Icon(Icons.Rounded.Spa, null) })
