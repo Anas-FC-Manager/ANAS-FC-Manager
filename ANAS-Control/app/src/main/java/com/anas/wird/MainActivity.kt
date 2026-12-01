@@ -500,6 +500,13 @@ class ClockChangeReceiver : BroadcastReceiver() {
                     Text("$target", color = fg, fontSize = 22.sp)
                     IconButton(onClick = { target = (target + 1).coerceAtMost(100); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Add, null, tint = Gold) }
                 }
+                var challenge by remember { mutableIntStateOf(prefs.getInt("journey_challenge_days", 7)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("تحدّيك الشخصي", color = fg, modifier = Modifier.weight(1f))
+                    listOf(7, 14, 30).forEach { days ->
+                        FilterChip(selected = challenge == days, onClick = { challenge = days; prefs.edit().putInt("journey_challenge_days", days).apply() }, label = { Text("$days يوم") })
+                    }
+                }
                 Text("إنجازك اليوم", color = fg, fontWeight = FontWeight.SemiBold)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = { progress = (progress - 1).coerceAtLeast(0); prefs.edit().putInt("journey_progress_$today", progress).apply() }) { Icon(Icons.Rounded.RemoveCircleOutline, null, tint = Gold) }
@@ -541,6 +548,18 @@ class ClockChangeReceiver : BroadcastReceiver() {
                         Box(Modifier.weight(1f).height(23.dp).background(if (prefs.getBoolean(key, false)) Gold else muted.copy(alpha = 0.18f), RoundedCornerShape(4.dp)))
                     }
                 }
+                val challengeCount = (0 until challenge).count { n -> prefs.getBoolean("journey_done_" + LocalDate.now(PRAYER_ZONE).minusDays(n.toLong()).toString(), false) }
+                Text("تحدّي شخصي: $challengeCount / $challenge يوماً", color = fg, fontWeight = FontWeight.SemiBold)
+                LinearProgressIndicator(progress = { (challengeCount.toFloat() / challenge).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Gold)
+                Text("إنجازاتك", color = Gold, fontWeight = FontWeight.Bold)
+                listOf(1 to "بداية مباركة", 7 to "أسبوع من الثبات", 14 to "أسبوعان من المواظبة", 30 to "شهر من الاستمرار").forEach { (days, title) ->
+                    Row(Modifier.fillMaxWidth().background(if (completed >= days) Gold.copy(alpha = 0.16f) else muted.copy(alpha = 0.08f), RoundedCornerShape(10.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (completed >= days) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock, null, tint = if (completed >= days) Gold else muted)
+                        Spacer(Modifier.width(9.dp))
+                        Column { Text(title, color = fg, fontWeight = FontWeight.SemiBold); Text(if (completed >= days) "تم فتح هذا الإنجاز" else "يُفتح عند إكمال $days يوماً", color = muted, fontSize = 11.sp) }
+                    }
+                }
+                if (challengeCount >= challenge) Text("أكملت التحدّي المحدد. تقبّل الله منك.", color = Gold, fontWeight = FontWeight.Bold)
                 Text("المتابعة شخصية، ولا توجد مقارنة أو ترتيب مع الآخرين.", color = muted, fontSize = 11.sp)
             }
         }
