@@ -563,7 +563,15 @@ class ClockChangeReceiver : BroadcastReceiver() {
                 Text("هدفك اليومي", color = Gold, fontWeight = FontWeight.Bold)
                 Text("اختر نوع الورد وعدداً بسيطاً تستطيع المحافظة عليه.", color = muted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("هدف الأذكار أو الصفحات", color = fg, modifier = Modifier.weight(1f))
+                    Box {
+                        OutlinedButton(onClick = { targetMenu = true }) { Text(targetKind, color = fg); Icon(Icons.Rounded.ExpandMore, null) }
+                        DropdownMenu(expanded = targetMenu, onDismissRequest = { targetMenu = false }) {
+                            listOf("أذكار", "صفحات القرآن").forEach { option ->
+                                DropdownMenuItem(text = { Text(option) }, onClick = { targetKind = option; prefs.edit().putString("daily_target_kind", option).apply(); targetMenu = false })
+                            }
+                        }
+                    }
+                    Text("هدفك", color = fg, modifier = Modifier.weight(1f))
                     IconButton(onClick = { target = (target - 1).coerceAtLeast(1); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Remove, null, tint = Gold) }
                     Text("$target", color = fg, fontSize = 22.sp)
                     IconButton(onClick = { target = (target + 1).coerceAtMost(100); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Add, null, tint = Gold) }
