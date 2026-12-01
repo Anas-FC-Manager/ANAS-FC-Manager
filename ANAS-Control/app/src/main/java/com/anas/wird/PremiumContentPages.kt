@@ -17,8 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
 import kotlin.math.ceil
+
+private val PremiumGold = Color(0xFFD6B879)
 
 private data class HadithItem(val category: String, val text: String, val source: String)
 
@@ -58,9 +59,9 @@ internal fun HadithLibraryPage(card: Color, fg: Color, muted: Color) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("مكتبة الحديث النبوي", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("مكتبة الحديث النبوي", color = PremiumGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text("مختارات مرتبة حسب الموضوع، مع عزو كل حديث إلى مصدره.", color = muted)
-                Text("${expandedHadithLibrary.size} حديثاً في هذه المكتبة", color = Gold, fontSize = 12.sp)
+                Text("${expandedHadithLibrary.size} حديثاً في هذه المكتبة", color = PremiumGold, fontSize = 12.sp)
             }
         }
         item {
@@ -71,10 +72,10 @@ internal fun HadithLibraryPage(card: Color, fg: Color, muted: Color) {
                 items(categories) { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) }
             }
         }
-        item { Text("النتائج • ${shown.size}", color = Gold, fontWeight = FontWeight.Bold) }
+        item { Text("النتائج • ${shown.size}", color = PremiumGold, fontWeight = FontWeight.Bold) }
         items(shown) { h ->
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                Text(h.category, color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(h.category, color = PremiumGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text(h.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp, textAlign = TextAlign.Start)
                 Divider(color = muted.copy(alpha = 0.25f))
                 Text(h.source, color = muted, fontSize = 12.sp)
@@ -94,7 +95,7 @@ internal fun KhatmPlanPage(card: Color, fg: Color, muted: Color, prefs: android.
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("خطة ختم القرآن الكريم", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("خطة ختم القرآن الكريم", color = PremiumGold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text("اختر المدة التي تناسب وقتك، وسنقسم صفحات المصحف الـ604 إلى ورد يومي واضح.", color = muted, lineHeight = 24.sp)
                 Text("خطة مرنة بلا ضغط، ويمكنك تغيير المدة في أي وقت.", color = fg, fontSize = 12.sp)
             }
@@ -103,7 +104,7 @@ internal fun KhatmPlanPage(card: Color, fg: Color, muted: Color, prefs: android.
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("مدة الختم", color = fg, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                    Text("$days يوماً", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("$days يوماً", color = PremiumGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
                 Slider(value = days.toFloat(), onValueChange = { days = it.toInt().coerceIn(7, 60) }, onValueChangeFinished = { prefs.edit().putInt("khatm_days", days).apply() }, valueRange = 7f..60f, steps = 52)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -112,15 +113,14 @@ internal fun KhatmPlanPage(card: Color, fg: Color, muted: Color, prefs: android.
                     Text("60 يوماً", color = muted, fontSize = 11.sp)
                 }
                 Text("وردك اليومي التقريبي", color = muted)
-                Text("$pagesPerDay صفحة يومياً", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text("حوالي ${ceil(pagesPerDay / 2.0).toInt()} جزءاً من عشرة أجزاء الصفحة؟", color = muted, fontSize = 11.sp)
+                Text("$pagesPerDay صفحة يومياً", color = PremiumGold, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             }
         }
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("إنجازك في المصحف", color = fg, fontWeight = FontWeight.Bold)
-                Text("$completed من 604 صفحة", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = Gold)
+                Text("$completed من 604 صفحة", color = PremiumGold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = PremiumGold)
                 Text("المتبقي $remaining صفحة • ${(progress * 100).toInt()}٪", color = muted)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { completed = (completed - 1).coerceAtLeast(0); prefs.edit().putInt("khatm_completed_pages", completed).apply() }) { Text("− صفحة") }
@@ -135,7 +135,7 @@ internal fun KhatmPlanPage(card: Color, fg: Color, muted: Color, prefs: android.
                 val base = 604 / days
                 val extra = 604 % days
                 Text("الأيام الأولى: ${base + if (extra > 0) 1 else 0} صفحة، ثم ${base} صفحة في بقية الأيام. يتوزع الفرق تلقائياً حتى تكتمل 604 صفحة.", color = muted, lineHeight = 23.sp)
-                Text("صفحتك التالية: ${(completed + 1).coerceAtMost(604)}", color = Gold, fontWeight = FontWeight.Bold)
+                Text("صفحتك التالية: ${(completed + 1).coerceAtMost(604)}", color = PremiumGold, fontWeight = FontWeight.Bold)
             }
         }
     }
