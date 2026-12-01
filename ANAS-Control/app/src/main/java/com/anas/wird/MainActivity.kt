@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
 
 private val canonicalQuranAyahCounts = listOf(7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6)
 
-private data class Entry(val title: String, val text: String, val source: String)
+private data class Entry(val title: String, val text: String, val source: String, val repeatCount: Int = 1)
 private data class QuranSurah(val number: Int, val name: String, val ayahCount: Int, val revelation: String)
 private data class QuranVerse(val surah: Int, val ayah: Int, val text: String)
 private data class QuranBook(val surahs: List<QuranSurah>, val verses: List<QuranVerse>)
@@ -138,11 +138,22 @@ private val morningEvening = listOf(
     Entry("ذكر عظيم الأجر", "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "صحيح البخاري 3293 • مائة مرة في اليوم، كما في الحديث."),
     Entry("ذكر الصباح والمساء", "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ", "صيغة الصباح • جامع الترمذي 3391، قال الترمذي: حسن. وفي المساء: «اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك النشور».")
 );
+private val postPrayer = listOf(
+    Entry("سبحان الله", "سُبْحَانَ اللَّهِ", "صحيح مسلم 597 • 33 مرة بعد الصلاة", 33),
+    Entry("الحمد لله", "الْحَمْدُ لِلَّهِ", "صحيح مسلم 597 • 33 مرة بعد الصلاة", 33),
+    Entry("الله أكبر", "اللَّهُ أَكْبَرُ", "صحيح مسلم 597 • 33 مرة بعد الصلاة", 33),
+    Entry("تمام المائة", "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "صحيح مسلم 597 • مرة واحدة لإتمام المائة")
+)
+private val sleepAdhkar = listOf(
+    Entry("ذكر النوم", "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا", "صحيح البخاري 6324"),
+    Entry("آية الكرسي", "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ", "صحيح البخاري 2311 • تُقرأ آية الكرسي كاملة قبل النوم"),
+    Entry("المعوذات", "قُلْ هُوَ اللَّهُ أَحَدٌ • قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ • قُلْ أَعُوذُ بِرَبِّ النَّاسِ", "صحيح البخاري 5017 • السور الثلاث، ثلاث مرات", 3),
+    Entry("آخر آيتين من البقرة", "آمَنَ الرَّسُولُ بِمَا أُنْزِلَ إِلَيْهِ مِنْ رَبِّهِ وَالْمُؤْمِنُونَ ...", "صحيح البخاري 5009 • يلزم عرض الآيتين كاملتين قبل اعتماد هذا الإدخال")
+)
 private val adhkar = listOf(
     Entry("سيد الاستغفار", "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "صحيح البخاري 6306"),
-    Entry("ذكر", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "صحيح البخاري 6405، مائة مرة في اليوم"),
-    Entry("ذكران عظيمان", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", "من حديث: «كلمتان خفيفتان على اللسان...» • صحيح البخاري 6406، وصحيح مسلم 2694"),
-    Entry("ذكر بعد الصلاة", "سُبْحَانَ اللَّهِ (٣٣ مرة)، وَالْحَمْدُ لِلَّهِ (٣٣ مرة)، وَاللَّهُ أَكْبَرُ (٣٣ مرة)، ثم: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "صحيح مسلم 597 • مجموعها مائة، والتهليل تمام المائة.")
+    Entry("ذكر", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "صحيح البخاري 6405، مائة مرة في اليوم", 100),
+    Entry("ذكران عظيمان", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", "صحيح البخاري 6406، وصحيح مسلم 2694")
 )
 
 @Composable private fun HomePage(card: Color, fg: Color, muted: Color, dark: Boolean, prefs: android.content.SharedPreferences, open: (String) -> Unit) {
@@ -220,8 +231,15 @@ private val adhkar = listOf(
 
 @Composable private fun AdhkarPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     var category by remember { mutableStateOf("الكل") }
-    val categories = listOf("الكل", "الصباح والمساء", "أدعية", "أذكار عامة")
-    val entries = when (category) { "الصباح والمساء" -> morningEvening; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> (morningEvening + duas + adhkar).distinctBy { it.text } }
+    val categories = listOf("الكل", "الصباح والمساء", "بعد الصلاة", "النوم", "أدعية", "أذكار عامة")
+    val entries = when (category) {
+        "الصباح والمساء" -> morningEvening
+        "بعد الصلاة" -> postPrayer
+        "النوم" -> sleepAdhkar
+        "أدعية" -> duas
+        "أذكار عامة" -> adhkar
+        else -> (morningEvening + postPrayer + sleepAdhkar + duas + adhkar).distinctBy { it.text }
+    }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("أذكار مختارة موثقة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
         item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { categories.forEach { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) } } }
@@ -626,7 +644,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
     var expanded by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(prefs.getBoolean("focus_active", false)) }
     var selected by remember { mutableIntStateOf(prefs.getInt("focus_index", 0)) }
-    val entries = when (kind) { "أذكار الصباح والمساء" -> morningEvening; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> verses }
+    val entries = when (kind) { "أذكار الصباح والمساء" -> morningEvening; "أذكار بعد الصلاة" -> postPrayer; "أذكار النوم" -> sleepAdhkar; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> verses }
     val entry = entries[selected.coerceIn(0, entries.lastIndex)]
     Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("وضع التركيز", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -634,7 +652,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
         Box {
             OutlinedButton(onClick = { expanded = true }) { Text(kind, color = fg); Icon(Icons.Rounded.ExpandMore, null) }
             DropdownMenu(expanded, { expanded = false }) {
-                listOf("آيات", "أذكار الصباح والمساء", "أدعية", "أذكار عامة").forEach { option ->
+                listOf("آيات", "أذكار الصباح والمساء", "أذكار بعد الصلاة", "أذكار النوم", "أدعية", "أذكار عامة").forEach { option ->
                     DropdownMenuItem(text = { Text(option) }, onClick = { kind = option; selected = 0; prefs.edit().putString("focus_kind", option).putInt("focus_index", 0).apply(); expanded = false })
                 }
             }
@@ -658,7 +676,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
     }
 }
 
-private fun allSavedEntries(): List<Entry> = (morningEvening + duas + adhkar + verses).distinctBy { it.title + it.text + it.source }
+private fun allSavedEntries(): List<Entry> = (morningEvening + postPrayer + sleepAdhkar + duas + adhkar + verses).distinctBy { it.title + it.text + it.source }
 
 private fun normalizeQuranSearch(value: String): String =
     java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFC)
