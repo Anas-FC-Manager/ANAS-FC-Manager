@@ -355,7 +355,7 @@ private val adhkar = listOf(
 }
 
 @Composable private fun AdhkarPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
-    var category by remember { mutableStateOf("الكل") }
+    var category by remember { mutableStateOf(prefs.getString("adhkar_category", "الكل") ?: "الكل") }
     var query by remember { mutableStateOf("") }
     val categories = listOf("الكل", "الصباح والمساء", "بعد الصلاة", "النوم", "أدعية قرآنية", "أدعية نبوية", "أحاديث نبوية", "أذكار يومية")
     val completeLibrary = remember { (morningEvening + postPrayer + sleepAdhkar + duas + extraDuas + hadiths + adhkar + extraDailyAdhkar).distinctBy { it.title + it.text } }
@@ -381,7 +381,7 @@ private val adhkar = listOf(
             }
         }
         item { OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("ابحث عن ذكر أو دعاء") }, trailingIcon = { Icon(Icons.Rounded.Search, null) }) }
-        item { LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) { items(categories) { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) } } }
+        item { LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) { items(categories) { c -> FilterChip(selected = category == c, onClick = { category = c; prefs.edit().putString("adhkar_category", c).apply() }, label = { Text(c) }) } } }
         item { Text("عرض " + entries.size + " من " + total, color = muted, fontSize = 11.sp) }
         items(entries, key = { it.title + it.text }) { EntryCard(it, card, fg, muted, prefs) }
         item { Text("النصوص مرفقة بمراجعها المتاحة. قد تختلف ألفاظ بعض الروايات باختلاف الطرق.", color = muted, fontSize = 11.sp, lineHeight = 17.sp) }
@@ -484,7 +484,7 @@ private val adhkar = listOf(
         item { ActionRow("دفتر التدبر", "احفظ الفوائد والخواطر والملاحظات", card, fg, muted) { open("دفتر التدبر") } }
         item { Text("الذكر والعبادة", color = Gold, fontWeight = FontWeight.Bold) }
         item { ActionRow("مكتبة الأذكار والأدعية", "أبواب متعددة، بحث، عدادات ومفضلة", card, fg, muted) { open("الأذكار") } }
-        item { ActionRow("أحاديث نبوية مختارة", "أحاديث قصيرة مع التخريج والمصدر", card, fg, muted) { open("الأذكار") } }
+        item { ActionRow("أحاديث نبوية مختارة", "أحاديث قصيرة مع التخريج والمصدر", card, fg, muted) { prefs.edit().putString("adhkar_category", "أحاديث نبوية").apply(); open("الأذكار") } }
         item { ActionRow("عداد التسبيح", "اختيار الذكر والأهداف وحفظ العدد", card, fg, muted) { open("التسبيح") } }
         item { ActionRow("رحلتي مع الوِرد", "أهداف يومية وتحديات وتقويم إنجاز", card, fg, muted) { open("رحلتي") } }
         item { ActionRow("خطة ختم القرآن", "خطة مرنة من 7 إلى 60 يوماً مع متابعة الصفحات", card, fg, muted) { open("الختمة") } }
