@@ -711,9 +711,11 @@ private fun normalizeQuranSearch(value: String): String =
                             val count = canonicalQuranAyahCounts.getOrNull(number - 1) ?: 0
                             val name = parser.getAttributeValue(null, "name") ?: ""
                             val type = parser.getAttributeValue(null, "type") ?: ""
-                            if (number in 1..114 && count > 0 && name.isNotBlank()) {
-                                surahs.add(QuranSurah(number, name, count, type))
-                            }
+                            val metadataAyahCount = parser.getAttributeValue(null, "ayas")?.toIntOrNull()
+                            require(number in 1..114 && count > 0 && name.isNotBlank()) { "بيانات سورة غير صالحة: $number" }
+                            require(metadataAyahCount == count) { "عدد آيات السورة $number لا يطابق بيانات المصدر" }
+                            require(type == "Meccan" || type == "Medinan") { "نوع نزول السورة غير معروف: $number" }
+                            surahs.add(QuranSurah(number, name, count, type))
                         }
                         event = parser.next()
                     }
