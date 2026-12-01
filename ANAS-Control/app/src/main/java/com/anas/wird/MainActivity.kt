@@ -550,6 +550,8 @@ class ClockChangeReceiver : BroadcastReceiver() {
 @Composable private fun JourneyPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val today = LocalDate.now(PRAYER_ZONE).toString()
     var target by remember { mutableIntStateOf(prefs.getInt("daily_target", 1)) }
+    var targetKind by remember { mutableStateOf(prefs.getString("daily_target_kind", "أذكار") ?: "أذكار") }
+    var targetMenu by remember { mutableStateOf(false) }
     var progress by remember(today) { mutableIntStateOf(prefs.getInt("journey_progress_$today", 0)) }
     var done by remember(today) { mutableStateOf(prefs.getBoolean("journey_done_$today", false)) }
     var challenge by remember { mutableIntStateOf(prefs.getInt("journey_challenge_days", 7).coerceIn(7, 30)) }
@@ -559,7 +561,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("هدفك اليومي", color = Gold, fontWeight = FontWeight.Bold)
-                Text("اختر ورداً بسيطاً تستطيع المحافظة عليه.", color = muted)
+                Text("اختر نوع الورد وعدداً بسيطاً تستطيع المحافظة عليه.", color = muted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("هدف الأذكار أو الصفحات", color = fg, modifier = Modifier.weight(1f))
                     IconButton(onClick = { target = (target - 1).coerceAtLeast(1); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Remove, null, tint = Gold) }
