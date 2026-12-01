@@ -135,7 +135,7 @@ jobs:
         run: |
           mkdir -p app/signing
           STORE_PASSWORD="$(openssl rand -hex 24)"
-          KEY_PASSWORD="$(openssl rand -hex 24)"
+          KEY_PASSWORD="$STORE_PASSWORD"
           keytool -genkeypair -v \
             -keystore app/signing/anas-wird-temporary.jks \
             -storepass "$STORE_PASSWORD" \
