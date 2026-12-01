@@ -449,13 +449,16 @@ class DhikrReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("dhikr_reminders", false)) return
-        if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channel = "dhikr_reminders"
-            if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "تذكير الذكر", NotificationManager.IMPORTANCE_DEFAULT))
-            val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, channel) else android.app.Notification.Builder(context)
-            manager.notify(7303, builder.setSmallIcon(android.R.drawable.ic_menu_info_details).setContentTitle("تذكير الذكر").setContentText("لا تنسَ ذكر الله").setAutoCancel(true).build())
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            prefs.edit().putBoolean("dhikr_reminders", false).apply()
+            DhikrReminderScheduler.cancel(context)
+            return
         }
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = "dhikr_reminders"
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "تذكير الذكر", NotificationManager.IMPORTANCE_DEFAULT))
+        val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, channel) else android.app.Notification.Builder(context)
+        manager.notify(7303, builder.setSmallIcon(android.R.drawable.ic_menu_info_details).setContentTitle("تذكير الذكر").setContentText("لا تنسَ ذكر الله").setAutoCancel(true).build())
         DhikrReminderScheduler.scheduleNext(context)
     }
 }
@@ -530,9 +533,14 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("prayer_notifications", false)) return
         val prayer = intent.getStringExtra("prayer_name") ?: return
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            prefs.edit().putBoolean("prayer_notifications", false).apply()
+            PrayerNotificationScheduler.cancel(context)
+            PrayerWidgetProvider.refresh(context)
+            return
+        }
         PrayerNotificationScheduler.scheduleNext(context, prefs)
         PrayerWidgetProvider.refresh(context)
-        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = "prayer_times"
         if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "تنبيهات الصلاة", NotificationManager.IMPORTANCE_DEFAULT))
