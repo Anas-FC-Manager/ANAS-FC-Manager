@@ -149,16 +149,39 @@ private val adhkar = listOf(
     val d = LocalDate.now(PRAYER_ZONE)
     val v = verses[d.dayOfYear % verses.size]
     val dua = duas[d.dayOfYear % duas.size]
+    var customize by remember { mutableStateOf(false) }
+    var showVerse by remember { mutableStateOf(prefs.getBoolean("home_verse", true)) }
+    var showDua by remember { mutableStateOf(prefs.getBoolean("home_dua", true)) }
+    var showTafsir by remember { mutableStateOf(prefs.getBoolean("home_tafsir", true)) }
+    var showPrayerTable by remember { mutableStateOf(prefs.getBoolean("home_prayer_table", true)) }
+    var showQuickActions by remember { mutableStateOf(prefs.getBoolean("home_quick_actions", true)) }
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        item { Row(verticalAlignment = Alignment.CenterVertically) { Text("محتوى شاشتك", color = fg, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); TextButton(onClick = { customize = true }) { Text("تخصيص") } } }
         item { Column(Modifier.fillMaxWidth().background(if (dark) Panel else Color(0xFFE9E1CF), RoundedCornerShape(24.dp)).padding(20.dp)) { Text(d.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("ar"))), color = muted); Spacer(Modifier.height(13.dp)); Text("وَاذْكُرْ رَبَّكَ كَثِيرًا", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold); Text("مقتطف من سورة آل عمران: 41", color = muted, fontSize = 11.sp); Text("ابدأ يومك بذكر الله", color = muted) } }
         item { NextPrayerCard(card, fg, muted, prefs) }
-        item { EntryCard(v, card, fg, muted) }
-        item { EntryCard(dua, card, fg, muted) }
-        item { EntryCard(Entry("تفسير مختصر", "وَبَشِّرِ الصَّابِرِينَ", "مقتطف من سورة البقرة: 155 • البشارة للصابرين على أقدار الله، مع الاستعانة بالصبر والصلاة. تفسير السعدي، تفسير الآية."), card, fg, muted) }
-        item { Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) { Text("مواقيت الصلاة • الخرطوم", color = fg, fontWeight = FontWeight.Bold); PrayerTimes.forDate(d, prayerOffsets(prefs)).forEach { Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = muted); Text(it.second, color = fg, fontWeight = FontWeight.SemiBold) } }; TextButton(onClick = { open("الصلاة") }) { Text("الجدول الأسبوعي") } } }
-        item { ActionRow("الأذكار والأحاديث", "نصوص مع مصادرها", card, fg, muted) { open("الأذكار") } }
-        item { ActionRow("عداد التسبيح", "عداد محلي يحفظ العدد", card, fg, muted) { open("التسبيح") } }
+        if (showVerse) item { EntryCard(v, card, fg, muted) }
+        if (showDua) item { EntryCard(dua, card, fg, muted) }
+        if (showTafsir) item { EntryCard(Entry("تفسير مختصر", "وَبَشِّرِ الصَّابِرِينَ", "مقتطف من سورة البقرة: 155 • البشارة للصابرين على أقدار الله، مع الاستعانة بالصبر والصلاة. تفسير السعدي، تفسير الآية."), card, fg, muted) }
+        if (showPrayerTable) item { Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) { Text("مواقيت الصلاة • الخرطوم", color = fg, fontWeight = FontWeight.Bold); PrayerTimes.forDate(d, prayerOffsets(prefs)).forEach { Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = muted); Text(it.second, color = fg, fontWeight = FontWeight.SemiBold) } }; TextButton(onClick = { open("الصلاة") }) { Text("الجدول الأسبوعي") } } }
+        if (showQuickActions) item { ActionRow("الأذكار والأحاديث", "نصوص مع مصادرها", card, fg, muted) { open("الأذكار") } }
+        if (showQuickActions) item { ActionRow("عداد التسبيح", "عداد محلي يحفظ العدد", card, fg, muted) { open("التسبيح") } }
     }
+    if (customize) AlertDialog(onDismissRequest = { customize = false }, title = { Text("تخصيص الشاشة الرئيسية") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("آية اليوم" to showVerse, "دعاء اليوم" to showDua, "التفسير المختصر" to showTafsir, "جدول الصلاة" to showPrayerTable, "الاختصارات" to showQuickActions).forEach { (label, checked) ->
+                Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = checked, onCheckedChange = { value ->
+                    when(label) {
+                        "آية اليوم" -> { showVerse = value; prefs.edit().putBoolean("home_verse", value).apply() }
+                        "دعاء اليوم" -> { showDua = value; prefs.edit().putBoolean("home_dua", value).apply() }
+                        "التفسير المختصر" -> { showTafsir = value; prefs.edit().putBoolean("home_tafsir", value).apply() }
+                        "جدول الصلاة" -> { showPrayerTable = value; prefs.edit().putBoolean("home_prayer_table", value).apply() }
+                        else -> { showQuickActions = value; prefs.edit().putBoolean("home_quick_actions", value).apply() }
+                    }
+                }); Text(label, color = fg) }
+            }
+        }
+    }, confirmButton = { TextButton(onClick = { customize = false }) { Text("تم") } })
+
 }
 
 
@@ -580,18 +603,39 @@ class ClockChangeReceiver : BroadcastReceiver() {
 }
 
 @Composable private fun FocusPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
-    val d = LocalDate.now(PRAYER_ZONE)
-    val entry = verses[d.dayOfYear % verses.size]
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("أنس | وِرد", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(30.dp))
-        Text("وردك الهادئ", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(20.dp))
-        Text(entry.text, color = fg, fontSize = 25.sp, lineHeight = 42.sp, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(18.dp))
-        Text(entry.source, color = muted, textAlign = TextAlign.Center, fontSize = 12.sp)
-        Spacer(Modifier.height(28.dp))
-        Text("خذ وقتك، ولا تستعجل.", color = muted)
+    var kind by remember { mutableStateOf(prefs.getString("focus_kind", "آيات") ?: "آيات") }
+    var expanded by remember { mutableStateOf(false) }
+    var active by remember { mutableStateOf(prefs.getBoolean("focus_active", false)) }
+    var selected by remember { mutableIntStateOf(prefs.getInt("focus_index", 0)) }
+    val entries = when (kind) { "أذكار الصباح والمساء" -> morningEvening; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> verses }
+    val entry = entries[selected.coerceIn(0, entries.lastIndex)]
+    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("وضع التركيز", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("اختر نوع وردك ومحتواه، ثم ابدأ جلسة هادئة بلا ضغط.", color = muted, textAlign = TextAlign.Center)
+        Box {
+            OutlinedButton(onClick = { expanded = true }) { Text(kind, color = fg); Icon(Icons.Rounded.ExpandMore, null) }
+            DropdownMenu(expanded, { expanded = false }) {
+                listOf("آيات", "أذكار الصباح والمساء", "أدعية", "أذكار عامة").forEach { option ->
+                    DropdownMenuItem(text = { Text(option) }, onClick = { kind = option; selected = 0; prefs.edit().putString("focus_kind", option).putInt("focus_index", 0).apply(); expanded = false })
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { selected = (selected - 1).coerceAtLeast(0); prefs.edit().putInt("focus_index", selected).apply() }) { Text("السابق") }
+            Text("${selected + 1} / ${entries.size}", color = muted)
+            TextButton(onClick = { selected = (selected + 1).coerceAtMost(entries.lastIndex); prefs.edit().putInt("focus_index", selected).apply() }) { Text("التالي") }
+        }
+        Column(Modifier.fillMaxWidth().weight(1f).background(card, RoundedCornerShape(22.dp)).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(entry.title, color = Gold, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(18.dp))
+            Text(entry.text, color = fg, fontSize = 23.sp, lineHeight = 40.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(18.dp))
+            Text(entry.source, color = muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+        }
+        Button(onClick = { active = !active; prefs.edit().putBoolean("focus_active", active).apply() }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (active) "إنهاء جلسة التركيز" else "بدء جلسة التركيز")
+        }
+        Text(if (active) "جلسة التركيز نشطة. خذ وقتك." else "لم تبدأ جلسة بعد.", color = muted, fontSize = 12.sp)
     }
 }
 
