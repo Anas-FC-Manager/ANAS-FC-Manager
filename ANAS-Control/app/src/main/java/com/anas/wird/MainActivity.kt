@@ -51,11 +51,11 @@ import kotlin.math.*
 
 val PRAYER_ZONE: ZoneId = ZoneId.of("Africa/Khartoum")
 
-private val Green = Color(0xFF102B24)
-private val Panel = Color(0xFF1A3A30)
-private val Gold = Color(0xFFD6B879)
-private val Paper = Color(0xFFF6F2E9)
-private val Ink = Color(0xFF17231F)
+private val Green = Color(0xFF101713)
+private val Panel = Color(0xFF16382E)
+private val Gold = Color(0xFFC6A15B)
+private val Paper = Color(0xFFF3EBDD)
+private val Ink = Color(0xFF101713)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,15 +75,15 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Gold, background = Green, surface = Panel) else lightColorScheme(primary = Green, background = Paper, surface = Color.White)) {
                 Scaffold(containerColor = bg, bottomBar = {
                     NavigationBar(containerColor = card) {
-                        listOf("الرئيسية", "الأذكار", "التسبيح", "الصلاة", "المزيد").forEach { p ->
-                            val ico = when(p) { "الرئيسية" -> Icons.Rounded.Home; "الأذكار" -> Icons.Rounded.MenuBook; "التسبيح" -> Icons.Rounded.Fingerprint; "الصلاة" -> Icons.Rounded.AccessTime; else -> Icons.Rounded.MoreHoriz }
+                        listOf("الرئيسية", "المصحف", "الأذكار", "الصلاة", "المزيد").forEach { p ->
+                            val ico = when(p) { "الرئيسية" -> Icons.Rounded.Home; "المصحف" -> Icons.Rounded.MenuBook; "الأذكار" -> Icons.Rounded.Favorite; "الصلاة" -> Icons.Rounded.AccessTime; else -> Icons.Rounded.MoreHoriz }
                             NavigationBarItem(selected = page == p, onClick = { page = p }, icon = { Icon(ico, null) }, label = { Text(p, fontSize = 10.sp) })
                         }
                     }
                 }) { pad ->
                     Column(Modifier.fillMaxSize().padding(pad)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 13.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("أنس | وِرد+", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text("أنس | وِرد", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             IconButton(onClick = { dark = !dark; prefs.edit().putBoolean("dark", dark).apply() }) { Icon(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "تغيير المظهر", tint = Gold) }
                         }
                         when(page) {
