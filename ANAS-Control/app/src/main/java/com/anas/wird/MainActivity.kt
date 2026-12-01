@@ -23,6 +23,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -85,9 +86,12 @@ class MainActivity : ComponentActivity() {
                             Text("أنس | وِرد", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             IconButton(onClick = { dark = !dark; prefs.edit().putBoolean("dark", dark).apply() }) { Icon(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "تغيير المظهر", tint = Gold) }
                         }
-                        when(page) {
+                        AnimatedContent(targetState = page, label = "premium-page-transition") { targetPage ->
+                            when(targetPage) {
                             "الرئيسية" -> HomePage(card, fg, muted, dark, prefs, { page = it })
                             "الأذكار" -> AdhkarPage(card, fg, muted, prefs)
+                            "الأحاديث" -> HadithLibraryPage(card, fg, muted)
+                            "خطة الختم" -> KhatmPlanPage(card, fg, muted, prefs)
                             "التسبيح" -> Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
                                 Text("عداد التسبيح", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 var expanded by remember { mutableStateOf(false) }
@@ -189,6 +193,7 @@ private val adhkar = listOf(
         item { NextPrayerCard(card, fg, muted, prefs) }
         if (showVerse) item { EntryCard(v, card, fg, muted) }
         if (showDua) item { EntryCard(dua, card, fg, muted) }
+        item { DailyHadithCard(card, fg, muted) }
         if (showTafsir) item { EntryCard(Entry("تفسير مختصر", "وَبَشِّرِ الصَّابِرِينَ", "مقتطف من سورة البقرة: 155 • البشارة للصابرين على أقدار الله، مع الاستعانة بالصبر والصلاة. تفسير السعدي، تفسير الآية."), card, fg, muted) }
         if (showPrayerTable) item { Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) { Text("مواقيت الصلاة • الخرطوم", color = fg, fontWeight = FontWeight.Bold); PrayerTimes.forDate(d, prayerOffsets(prefs)).forEach { Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = muted); Text(it.second, color = fg, fontWeight = FontWeight.SemiBold) } }; TextButton(onClick = { open("الصلاة") }) { Text("الجدول الأسبوعي") } } }
         if (showQuickActions) item { ActionRow("الأذكار والأحاديث", "نصوص مع مصادرها", card, fg, muted) { open("الأذكار") } }
@@ -299,6 +304,8 @@ private val adhkar = listOf(
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         ActionRow("المصحف الشريف", "القرآن الكريم كاملاً بالرسم العثماني، مع البحث والحفظ", card, fg, muted) { open("المصحف") }
+        ActionRow("خطة ختم القرآن", "خطط مرنة من 7 إلى 60 يوماً مع متابعة 604 صفحة", card, fg, muted) { open("خطة الختم") }
+        ActionRow("مكتبة الحديث النبوي", "أحاديث مصنفة حسب الموضوع مع التخريج", card, fg, muted) { open("الأحاديث") }
         ActionRow("المفضلة", "الأذكار والآيات التي حفظتها", card, fg, muted) { open("المفضلة") }
         ActionRow("البحث", "ابحث في الأذكار والآيات والأدعية", card, fg, muted) { open("البحث") }
         ActionRow("رحلتي مع الوِرد", "أهداف يومية وتقويم للاستمرارية", card, fg, muted) { open("رحلتي") }
