@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
                             "المفضلة" -> FavoritesPage(card, fg, muted, prefs)
                             "البحث" -> SearchPage(card, fg, muted, prefs)
                             "رحلتي" -> JourneyPage(card, fg, muted, prefs)
+                            "الختمة" -> KhatmaPage(card, fg, muted, prefs) { page = it }
                             "دفتر التدبر" -> ReflectionPage(card, fg, muted, prefs)
                             "وضع التركيز" -> FocusPage(card, fg, muted, prefs)
                             "الخصوصية" -> PrivacyPage(card, fg, muted)
@@ -255,6 +256,7 @@ private val adhkar = listOf(
                 ActionRow("عداد التسبيح", "عداد وأهداف محفوظة", card, fg, muted) { open("التسبيح") }
                 ActionRow("اتجاه القبلة", "اتجاه محسوب من موقعك أو مدينتك", card, fg, muted) { open("القبلة") }
                 ActionRow("رحلتي مع الوِرد", "متابعة الأهداف والاستمرارية", card, fg, muted) { open("رحلتي") }
+                ActionRow("خطة ختم القرآن", "خطة يومية مرنة للصفحات", card, fg, muted) { open("الختمة") }
                 ActionRow("البحث الشامل", "في القرآن والأذكار والأدعية", card, fg, muted) { open("البحث") }
             }
         }
@@ -465,7 +467,8 @@ private val adhkar = listOf(
         item { Text("الذكر والعبادة", color = Gold, fontWeight = FontWeight.Bold) }
         item { ActionRow("مكتبة الأذكار والأدعية", "أبواب متعددة، بحث، عدادات ومفضلة", card, fg, muted) { open("الأذكار") } }
         item { ActionRow("عداد التسبيح", "اختيار الذكر والأهداف وحفظ العدد", card, fg, muted) { open("التسبيح") } }
-        item { ActionRow("رحلتي مع الوِرد", "أهداف يومية وتحديات وتقويم إنجاز", card, fg, muted) { open("رحلتي") } }
+        item { ActionRow("رحلتي مع الوِرد", "أهداف يومية وتحديات وتقويم إنجاز", card, fg, muted) { open("رحلتي") }
+        item { ActionRow("خطة ختم القرآن", "خطة مرنة من 7 إلى 60 يوماً مع متابعة الصفحات", card, fg, muted) { open("الختمة") } } }
         item { ActionRow("وضع التركيز", "جلسة قراءة وذكر هادئة", card, fg, muted) { open("وضع التركيز") } }
         item { Text("الصلاة والموقع", color = Gold, fontWeight = FontWeight.Bold) }
         item { ActionRow("مواقيت الصلاة", "جدول أسبوعي، ضبط الدقائق واختيار المدينة", card, fg, muted) { open("الصلاة") } }
@@ -830,6 +833,67 @@ class ClockChangeReceiver : BroadcastReceiver() {
     }
 }
 
+@Composable private fun KhatmaPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences, open: (String) -> Unit) {
+    val today = LocalDate.now(PRAYER_ZONE)
+    var days by remember { mutableIntStateOf(prefs.getInt("khatma_days", 30).coerceIn(7, 60)) }
+    var startDate by remember { mutableStateOf(runCatching { LocalDate.parse(prefs.getString("khatma_start", today.toString())) }.getOrDefault(today)) }
+    var completedPages by remember { mutableIntStateOf(prefs.getInt("khatma_completed_pages", 0).coerceIn(0, 604)) }
+    var menu by remember { mutableStateOf(false) }
+    val perDay = kotlin.math.ceil(604.0 / days).toInt()
+    val dayNumber = (java.time.temporal.ChronoUnit.DAYS.between(startDate, today).toInt() + 1).coerceAtLeast(1)
+    val pageStart = ((dayNumber - 1) * perDay + 1).coerceAtMost(604)
+    val pageEnd = (dayNumber * perDay).coerceAtMost(604)
+    LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("خطة ختم القرآن", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("خطة شخصية مرنة، لا سباق فيها. اختر المدة وتابع الصفحات التي أنجزتها.", color = muted, fontSize = 12.sp)
+                Text("مدة الختمة", color = Gold, fontWeight = FontWeight.Bold)
+                Box {
+                    OutlinedButton(onClick = { menu = true }) { Text("$days يوماً", color = fg); Icon(Icons.Rounded.ExpandMore, null) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        listOf(7, 15, 30, 40, 60).forEach { option ->
+                            DropdownMenuItem(text = { Text("$option يوماً") }, onClick = { days = option; prefs.edit().putInt("khatma_days", option).apply(); menu = false })
+                        }
+                    }
+                }
+                Text("المعدل التقريبي: $perDay صفحة يومياً", color = fg, fontWeight = FontWeight.SemiBold)
+                Text("بداية الخطة: " + startDate.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ar"))), color = muted, fontSize = 11.sp)
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("ورد اليوم • اليوم $dayNumber", color = Gold, fontWeight = FontWeight.Bold)
+                Text(if (pageStart <= pageEnd) "الصفحات $pageStart إلى $pageEnd" else "انتهت المدة المحددة للخطة", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("اقرأ على قدر استطاعتك، ويمكنك تعديل المدة متى شئت.", color = muted, fontSize = 12.sp)
+                Button(onClick = { prefs.edit().putInt("quran_last_page", pageStart).putBoolean("quran_open_mushaf", true).apply(); open("المصحف") }, modifier = Modifier.fillMaxWidth(), enabled = pageStart <= 604) {
+                    Icon(Icons.Rounded.MenuBook, null); Spacer(Modifier.width(8.dp)); Text("افتح صفحة ورد اليوم")
+                }
+                OutlinedButton(onClick = { completedPages = maxOf(completedPages, pageEnd); prefs.edit().putInt("khatma_completed_pages", completedPages).apply() }, modifier = Modifier.fillMaxWidth(), enabled = pageStart <= 604) { Text("تسجيل صفحات ورد اليوم كمكتملة") }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("تقدم الختمة", color = Gold, fontWeight = FontWeight.Bold)
+                Text("$completedPages / 604 صفحة", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                LinearProgressIndicator(progress = { (completedPages.toFloat() / 604f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Gold)
+                Text("المتبقي: " + (604 - completedPages) + " صفحة", color = muted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { completedPages = (completedPages - 1).coerceAtLeast(0); prefs.edit().putInt("khatma_completed_pages", completedPages).apply() }) { Text("− صفحة") }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { completedPages = (completedPages + 1).coerceAtMost(604); prefs.edit().putInt("khatma_completed_pages", completedPages).apply() }) { Text("+ صفحة") }
+                }
+            }
+        }
+        item {
+            OutlinedButton(onClick = { startDate = today; completedPages = 0; prefs.edit().putString("khatma_start", today.toString()).putInt("khatma_completed_pages", 0).apply() }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.Refresh, null); Text("إعادة بدء الخطة من اليوم")
+            }
+            Text("المتابعة يدوية ومحفوظة على هذا الهاتف. تسجيل الورد لا يعني أنك قرأت الصفحات تلقائياً.", color = muted, fontSize = 11.sp)
+        }
+    }
+}
+
 @Composable private fun ReflectionPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     var note by remember { mutableStateOf("") }
     var notes by remember {
@@ -935,7 +999,7 @@ private fun normalizeQuranSearch(value: String): String =
     val context = LocalContext.current
     var book by remember { mutableStateOf<QuranBook?>(null) }
     var loadError by remember { mutableStateOf(false) }
-    var selectedSurah by remember { mutableIntStateOf(0) }
+    var selectedSurah by remember { mutableIntStateOf(if (prefs.getBoolean("quran_open_mushaf", false)) -1 else 0) }
     var selectedMushafPage by remember { mutableIntStateOf(prefs.getInt("quran_last_page", 1).coerceIn(1, 604)) }
     var query by remember { mutableStateOf("") }
     var showBookmarks by remember { mutableStateOf(false) }
