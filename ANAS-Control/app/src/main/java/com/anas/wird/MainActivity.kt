@@ -169,6 +169,40 @@ private val sleepAdhkar = listOf(
     Entry("المعوذات قبل النوم", "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ ٱللَّهُ ٱلصَّمَدُ لَمْ يَلِدْ وَلَمْ يُولَدْ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ\nبِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ مِن شَرِّ مَا خَلَقَ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ\nبِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ مَلِكِ ٱلنَّاسِ إِلَٰهِ ٱلنَّاسِ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ", "صحيح البخاري 5017 • السور الثلاث كاملة، وتُكرر المجموعة ثلاث مرات", 3),
     Entry("آخر آيتين من البقرة", "ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيْهِ مِن رَّبِّهِۦ وَٱلْمُؤْمِنُونَ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِۦ وَقَالُوا۟ سَمِعْنَا وَأَطَعْنَا غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ ٱلْمَصِيرُ\nلَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ", "سورة البقرة: 285-286 • صحيح البخاري 5009")
 )
+private val extraDuas = listOf(
+    Entry("دعاء التوبة", "رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ", "سورة الأعراف: 23"),
+    Entry("دعاء الثبات", "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ", "سورة آل عمران: 8"),
+    Entry("دعاء تيسير الأمر", "رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي ۝ وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي ۝ يَفْقَهُوا قَوْلِي", "سورة طه: 25-28"),
+    Entry("دعاء العلم", "رَبِّ زِدْنِي عِلْمًا", "سورة طه: 114"),
+    Entry("دعاء صلاح الأسرة", "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا", "سورة الفرقان: 74"),
+    Entry("دعاء للوالدين", "رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ", "سورة إبراهيم: 41"),
+    Entry("دعاء الصبر", "رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا", "سورة البقرة: 250"),
+    Entry("دعاء الهدى والتقى", "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى", "صحيح مسلم 2721"),
+    Entry("دعاء تقليب القلوب", "اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ صَرِّفْ قُلُوبَنَا عَلَى طَاعَتِكَ", "صحيح مسلم 2654"),
+    Entry("دعاء الثبات على الدين", "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ", "جامع الترمذي 2140 • حسن"),
+    Entry("دعاء الهم والحزن", "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ", "صحيح البخاري 6369"),
+    Entry("دعاء العفو والعافية", "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ", "سنن أبي داود 5074"),
+    Entry("دعاء المغفرة", "اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا، وَلَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ، فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ وَارْحَمْنِي، إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ", "صحيح البخاري 834، وصحيح مسلم 2705"),
+    Entry("دعاء جامع", "اللَّهُمَّ اغْفِرْ لِي وَارْحَمْنِي وَاهْدِنِي وَعَافِنِي وَارْزُقْنِي", "صحيح مسلم 2697"),
+    Entry("دعاء العلم والرزق", "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا", "سنن ابن ماجه 925"),
+    Entry("دعاء دخول المسجد", "اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ", "صحيح مسلم 713"),
+    Entry("دعاء الخروج من المسجد", "اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ", "صحيح مسلم 713"),
+    Entry("دعاء دخول الخلاء", "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ", "صحيح البخاري 142، وصحيح مسلم 375"),
+    Entry("دعاء الخروج من الخلاء", "غُفْرَانَكَ", "سنن أبي داود 30"),
+    Entry("دعاء السفر", "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ ۝ وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ", "سورة الزخرف: 13-14")
+)
+private val extraDailyAdhkar = listOf(
+    Entry("كفارة المجلس", "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ", "سنن أبي داود 4859، وجامع الترمذي 3433"),
+    Entry("ذكر قبل الطعام", "بِسْمِ اللَّهِ", "صحيح البخاري 5376، وصحيح مسلم 2022"),
+    Entry("إذا نسي التسمية أول الطعام", "بِسْمِ اللَّهِ أَوَّلَهُ وَآخِرَهُ", "سنن أبي داود 3767، وجامع الترمذي 1858"),
+    Entry("ذكر بعد الطعام", "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ", "سنن أبي داود 4023، وجامع الترمذي 3458"),
+    Entry("ذكر عند نزول منزل", "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ", "صحيح مسلم 2708"),
+    Entry("ذكر لدفع الضرر", "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ", "سنن أبي داود 5088 • ثلاث مرات", 3),
+    Entry("ذكر عند الغضب", "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ", "صحيح البخاري 3282، وصحيح مسلم 2610"),
+    Entry("ذكر عند الكرب", "لَا إِلَهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ السَّمَاوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ", "صحيح البخاري 6346، وصحيح مسلم 2730"),
+    Entry("الصلاة على النبي ﷺ", "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", "صيغة مختصرة للصلاة على النبي ﷺ")
+)
+
 private val adhkar = listOf(
     Entry("سيد الاستغفار", "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "صحيح البخاري 6306"),
     Entry("ذكر", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "صحيح البخاري 6405، مائة مرة في اليوم", 100),
@@ -250,23 +284,36 @@ private val adhkar = listOf(
 
 @Composable private fun AdhkarPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     var category by remember { mutableStateOf("الكل") }
-    val categories = listOf("الكل", "الصباح والمساء", "بعد الصلاة", "النوم", "أدعية", "أذكار عامة")
-    val entries = when (category) {
+    var query by remember { mutableStateOf("") }
+    val categories = listOf("الكل", "الصباح والمساء", "بعد الصلاة", "النوم", "أدعية قرآنية", "أدعية نبوية", "أذكار يومية")
+    val completeLibrary = remember { (morningEvening + postPrayer + sleepAdhkar + duas + extraDuas + adhkar + extraDailyAdhkar).distinctBy { it.title + it.text } }
+    val categoryEntries = when (category) {
         "الصباح والمساء" -> morningEvening
         "بعد الصلاة" -> postPrayer
         "النوم" -> sleepAdhkar
-        "أدعية" -> duas
-        "أذكار عامة" -> adhkar
-        else -> (morningEvening + postPrayer + sleepAdhkar + duas + adhkar).distinctBy { it.text }
+        "أدعية قرآنية" -> duas + extraDuas.filter { it.source.contains("سورة") }
+        "أدعية نبوية" -> duas + extraDuas.filterNot { it.source.contains("سورة") }
+        "أذكار يومية" -> adhkar + extraDailyAdhkar
+        else -> completeLibrary
     }
+    val normalized = remember(query) { normalizeQuranSearch(query) }
+    val entries = categoryEntries.filter { normalized.isBlank() || normalizeQuranSearch(it.title + " " + it.text + " " + it.source).contains(normalized) }
+    val total = completeLibrary.size
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("أذكار مختارة موثقة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
-        item { LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(categories) { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) } } }
-        items(entries) { EntryCard(it, card, fg, muted, prefs) }
-        item { Text("هذه مجموعة مختارة وليست حصن المسلم كاملاً. المراجع مثبتة مع كل نص.", color = muted, fontSize = 12.sp) }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("مكتبة الذكر والدعاء", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(total.toString() + " نصاً مختاراً • تصنيفات • عدّاد تكرار • مفضلة", color = muted, fontSize = 12.sp)
+                Text("اختر الباب المناسب، وابحث داخل النصوص، واحفظ ما تريد الرجوع إليه.", color = muted, fontSize = 11.sp)
+            }
+        }
+        item { OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("ابحث عن ذكر أو دعاء") }, trailingIcon = { Icon(Icons.Rounded.Search, null) }) }
+        item { LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) { items(categories) { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) } } }
+        item { Text("عرض " + entries.size + " من " + total, color = muted, fontSize = 11.sp) }
+        items(entries, key = { it.title + it.text }) { EntryCard(it, card, fg, muted, prefs) }
+        item { Text("النصوص مرفقة بمراجعها المتاحة. قد تختلف ألفاظ بعض الروايات باختلاف الطرق.", color = muted, fontSize = 11.sp, lineHeight = 17.sp) }
     }
 }
-
 @Composable private fun PrayerPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -811,7 +858,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
     }
 }
 
-private fun allSavedEntries(): List<Entry> = (morningEvening + postPrayer + sleepAdhkar + duas + adhkar + verses).distinctBy { it.title + it.text + it.source }
+private fun allSavedEntries(): List<Entry> = (morningEvening + postPrayer + sleepAdhkar + duas + extraDuas + adhkar + extraDailyAdhkar + verses).distinctBy { it.title + it.text + it.source }
 
 private fun normalizeQuranSearch(value: String): String =
     java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFC)
