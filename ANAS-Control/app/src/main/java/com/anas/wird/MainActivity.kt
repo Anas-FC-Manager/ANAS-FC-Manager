@@ -869,8 +869,8 @@ class ClockChangeReceiver : BroadcastReceiver() {
     var menu by remember { mutableStateOf(false) }
     val perDay = kotlin.math.ceil(604.0 / days).toInt()
     val dayNumber = (java.time.temporal.ChronoUnit.DAYS.between(startDate, today).toInt() + 1).coerceAtLeast(1)
-    val pageStart = if (dayNumber > days) 605 else ((dayNumber - 1) * perDay + 1)
-    val pageEnd = if (dayNumber > days) 604 else (dayNumber * perDay).coerceAtMost(604)
+    val pageStart = if (completedPages >= 604) 605 else completedPages + 1
+    val pageEnd = (completedPages + perDay).coerceAtMost(604)
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
