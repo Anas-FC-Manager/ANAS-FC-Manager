@@ -40,6 +40,23 @@ jobs:
           test "$(wc -c < app/src/main/assets/quran-uthmani.txt)" -eq 1334737
           python3 -c 'from pathlib import Path; p=Path("app/src/main/assets/quran-uthmani.txt"); lines=[x for x in p.read_text(encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")]; assert len(lines) == 6236, f"Expected 6236 ayah lines, got {len(lines)}"'
           curl -fL --retry 3 "https://tanzil.net/res/text/metadata/quran-data.xml" -o app/src/main/assets/quran-data.xml
+          curl -fL --retry 3 "https://raw.githubusercontent.com/Mushaf-Learning/quran-text/main/metadata/pages.json" -o app/src/main/assets/quran-pages.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          pages = json.loads(Path("app/src/main/assets/quran-pages.json").read_text(encoding="utf-8"))
+          assert len(pages) == 604, f"Expected 604 Madinah pages, got {len(pages)}"
+          assert pages[0] == {"page": 1, "sura": 1, "aya": 1}, "Unexpected first page boundary"
+          assert pages[-1]["page"] == 604, "Unexpected final page number"
+          previous = (0, 0)
+          for index, row in enumerate(pages, 1):
+              assert row["page"] == index
+              current = (row["sura"], row["aya"])
+              assert 1 <= current[0] <= 114 and current[1] >= 1
+              assert current > previous, f"Non-increasing boundary at page {index}"
+              previous = current
+          print("Verified 604 Madinah Mushaf page boundaries")
+          PY
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           root = ET.parse("app/src/main/assets/quran-data.xml").getroot()
