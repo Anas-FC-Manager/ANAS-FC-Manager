@@ -152,11 +152,6 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Build signed release APK
         working-directory: ANAS-Control
-        env:
-          ANAS_WIRD_KEYSTORE_FILE: signing/anas-wird-release.jks
-          ANAS_WIRD_KEYSTORE_PASSWORD: ${{ secrets.ANAS_WIRD_KEYSTORE_PASSWORD }}
-          ANAS_WIRD_KEY_ALIAS: ${{ secrets.ANAS_WIRD_KEY_ALIAS }}
-          ANAS_WIRD_KEY_PASSWORD: ${{ secrets.ANAS_WIRD_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
       - name: Verify temporary release signature and package
         run: |
