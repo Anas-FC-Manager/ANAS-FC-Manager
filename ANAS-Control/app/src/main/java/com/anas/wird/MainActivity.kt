@@ -1393,6 +1393,7 @@ private fun normalizeQuranSearch(value: String): String =
     prefs: android.content.SharedPreferences? = null,
     onFavoriteChanged: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     val key = e.title + "\u001f" + e.text + "\u001f" + e.source
     var dhikrCount by remember(key) { mutableIntStateOf(prefs?.getInt("adhkar_count_" + key.hashCode(), 0) ?: 0) }
@@ -1400,6 +1401,17 @@ private fun normalizeQuranSearch(value: String): String =
     Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(e.title, color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            IconButton(onClick = {
+                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(e.title, e.text))
+            }) { Icon(Icons.Rounded.ContentCopy, contentDescription = "نسخ النص", tint = muted) }
+            IconButton(onClick = {
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, e.title + "\n" + e.text + "\n" + e.source)
+                }
+                context.startActivity(Intent.createChooser(share, "مشاركة"))
+            }) { Icon(Icons.Rounded.Share, contentDescription = "مشاركة النص", tint = muted) }
             if (prefs != null) IconButton(onClick = {
                 val current = prefs.getStringSet("favorites", emptySet())?.toMutableSet() ?: mutableSetOf()
                 if (current.contains(key)) current.remove(key) else current.add(key)
