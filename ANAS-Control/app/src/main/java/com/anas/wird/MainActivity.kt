@@ -130,7 +130,8 @@ private val canonicalQuranAyahCounts = listOf(7, 286, 200, 176, 120, 165, 206, 7
 private data class Entry(val title: String, val text: String, val source: String, val repeatCount: Int = 1)
 private data class QuranSurah(val number: Int, val name: String, val ayahCount: Int, val revelation: String)
 private data class QuranVerse(val surah: Int, val ayah: Int, val text: String)
-private data class QuranBook(val surahs: List<QuranSurah>, val verses: List<QuranVerse>)
+private data class QuranPageBoundary(val page: Int, val surah: Int, val ayah: Int)
+private data class QuranBook(val surahs: List<QuranSurah>, val verses: List<QuranVerse>, val pages: List<QuranPageBoundary>)
 private val dhikrList = listOf("سُبْحَانَ اللَّهِ", "الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ", "أَسْتَغْفِرُ اللَّهَ", "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ")
 private val verses = listOf(
     Entry("آية اليوم", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", "مقتطف من سورة الرعد: 28 • المعنى: تطمئن القلوب وتأنس بذكر الله ووعده. تفسير السعدي، تفسير الآية."),
@@ -824,6 +825,7 @@ private fun normalizeQuranSearch(value: String): String =
     var book by remember { mutableStateOf<QuranBook?>(null) }
     var loadError by remember { mutableStateOf(false) }
     var selectedSurah by remember { mutableIntStateOf(0) }
+    var selectedMushafPage by remember { mutableIntStateOf(prefs.getInt("quran_last_page", 1).coerceIn(1, 604)) }
     var query by remember { mutableStateOf("") }
     var showBookmarks by remember { mutableStateOf(false) }
     var showSource by remember { mutableStateOf(false) }
@@ -867,7 +869,17 @@ private fun normalizeQuranSearch(value: String): String =
                         verses.add(QuranVerse(surah.number, ayahIndex + 1, lines[cursor++]))
                     }
                 }
-                QuranBook(surahs.sortedBy { it.number }, verses)
+                val pageRows = org.json.JSONArray(context.assets.open("quran-pages.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
+                val pages = ArrayList<QuranPageBoundary>(604)
+                for (index in 0 until pageRows.length()) {
+                    val row = pageRows.getJSONObject(index)
+                    pages.add(QuranPageBoundary(row.getInt("page"), row.getInt("sura"), row.getInt("aya")))
+                }
+                require(pages.size == 604 && pages.first() == QuranPageBoundary(1, 1, 1))
+                require(pages.map { it.page } == (1..604).toList())
+                require(pages.all { it.surah in 1..114 && it.ayah in 1..canonicalQuranAyahCounts[it.surah - 1] })
+                require(pages.zipWithNext().all { (a, b) -> b.surah > a.surah || (b.surah == a.surah && b.ayah > a.ayah) })
+                QuranBook(surahs.sortedBy { it.number }, verses, pages)
             }
             book = loaded
         } catch (_: Exception) {
@@ -894,7 +906,35 @@ private fun normalizeQuranSearch(value: String): String =
         return
     }
 
-    if (selectedSurah == 0) {
+    if (selectedSurah == -1) {
+        val boundary = currentBook.pages[selectedMushafPage - 1]
+        val nextBoundary = currentBook.pages.getOrNull(selectedMushafPage)
+        fun verseIndex(s: Int, a: Int) = canonicalQuranAyahCounts.take(s - 1).sum() + a - 1
+        val first = verseIndex(boundary.surah, boundary.ayah)
+        val last = nextBoundary?.let { verseIndex(it.surah, it.ayah) } ?: currentBook.verses.size
+        val pageVerses = currentBook.verses.subList(first, last)
+        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selectedSurah = 0 }) { Icon(Icons.Rounded.ArrowBack, "رجوع", tint = Gold) }
+                Text("مصحف المدينة • الصفحة " + selectedMushafPage + " من 604", color = fg, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconButton(onClick = { selectedMushafPage = (selectedMushafPage - 1).coerceAtLeast(1); prefs.edit().putInt("quran_last_page", selectedMushafPage).apply() }, enabled = selectedMushafPage > 1) { Icon(Icons.Rounded.ChevronRight, "السابقة", tint = Gold) }
+                IconButton(onClick = { selectedMushafPage = (selectedMushafPage + 1).coerceAtMost(604); prefs.edit().putInt("quran_last_page", selectedMushafPage).apply() }, enabled = selectedMushafPage < 604) { Icon(Icons.Rounded.ChevronLeft, "التالية", tint = Gold) }
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFFFFDF6), RoundedCornerShape(12.dp)).padding(16.dp)) {
+                Text("بداية الصفحة: سورة " + currentBook.surahs[boundary.surah - 1].name + "، آية " + boundary.ayah, color = Color(0xFF80642D), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(pageVerses, key = { "page-" + it.surah + "-" + it.ayah }) { verse ->
+                        val saved = (verse.surah.toString() + ":" + verse.ayah) in bookmarks
+                        Text(verse.text + " ﴿" + verse.ayah + "﴾" + if (saved) " ★" else "", color = Color(0xFF25231E), fontSize = 21.sp, lineHeight = 39.sp, textAlign = TextAlign.Justify, modifier = Modifier.fillMaxWidth().clickable {
+                            currentLastAyah = verse.ayah
+                            prefs.edit().putInt("quran_last_surah", verse.surah).putInt("quran_last_ayah", verse.ayah).putInt("quran_last_page", selectedMushafPage).apply()
+                        })
+                    }
+                }
+            }
+            Text("تقسيم الصفحات مطابق لحدود مصحف المدينة 604 صفحة. هذا عرض نصي وليس صورة طبق الأصل للصفحة المطبوعة.", color = muted, fontSize = 10.sp)
+        }
+    } else if (selectedSurah == 0) {
         val searchResults = if (normalizedQuery.isBlank()) emptyList() else currentBook.verses.asSequence()
             .filter { normalizeQuranSearch(it.text).contains(normalizedQuery) }
             .take(100)
@@ -903,6 +943,13 @@ private fun normalizeQuranSearch(value: String): String =
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Text("المصحف الشريف", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
             item { Text("رواية حفص عن عاصم • الرسم العثماني • نص تنزيل", color = muted, fontSize = 12.sp) }
+            item {
+                Button(onClick = { selectedMushafPage = prefs.getInt("quran_last_page", 1).coerceIn(1, 604); selectedSurah = -1 }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.MenuBook, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("فتح مصحف المدينة • 604 صفحة")
+                }
+            }
             item {
                 OutlinedTextField(
                     value = query,
