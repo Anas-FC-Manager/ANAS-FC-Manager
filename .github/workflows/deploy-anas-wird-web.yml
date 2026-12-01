@@ -1,4 +1,5 @@
 name: Deploy Anas Wird Website
+# Static-site validation and publishing pipeline
 on:
   push:
     branches: [web/anas-wird-first-build]
