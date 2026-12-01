@@ -144,7 +144,7 @@ internal fun KhatmPlanPage(card: Color, fg: Color, muted: Color, prefs: android.
                         completed = (completed - 1).coerceAtLeast(0)
                         prefs.edit().putInt("khatm_today_$todayEpoch", todayCount).putInt("khatm_completed_pages", completed).apply()
                     }) { Text("− صفحة") }
-                    Button(onClick = {
+                    Button(enabled = todayCount < dailyTarget && completed < 604, onClick = {
                         todayCount = (todayCount + 1).coerceAtMost(dailyTarget)
                         completed = (completed + 1).coerceAtMost(604)
                         prefs.edit().putInt("khatm_today_$todayEpoch", todayCount).putInt("khatm_completed_pages", completed).apply()
