@@ -146,9 +146,9 @@ private val postPrayer = listOf(
 )
 private val sleepAdhkar = listOf(
     Entry("ذكر النوم", "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا", "صحيح البخاري 6324"),
-    Entry("آية الكرسي", "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ", "صحيح البخاري 2311 • تُقرأ آية الكرسي كاملة قبل النوم"),
+    Entry("آية الكرسي", "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ", "سورة البقرة: 255 • صحيح البخاري 2311"),
     Entry("المعوذات", "قُلْ هُوَ اللَّهُ أَحَدٌ • قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ • قُلْ أَعُوذُ بِرَبِّ النَّاسِ", "صحيح البخاري 5017 • السور الثلاث، ثلاث مرات", 3),
-    Entry("آخر آيتين من البقرة", "آمَنَ الرَّسُولُ بِمَا أُنْزِلَ إِلَيْهِ مِنْ رَبِّهِ وَالْمُؤْمِنُونَ ...", "صحيح البخاري 5009 • يلزم عرض الآيتين كاملتين قبل اعتماد هذا الإدخال")
+    Entry("آخر آيتين من البقرة", "ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيْهِ مِن رَّبِّهِۦ وَٱلْمُؤْمِنُونَ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِۦ وَقَالُوا۟ سَمِعْنَا وَأَطَعْنَا غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ ٱلْمَصِيرُ\nلَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ", "سورة البقرة: 285-286 • صحيح البخاري 5009")
 )
 private val adhkar = listOf(
     Entry("سيد الاستغفار", "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "صحيح البخاري 6306"),
@@ -959,6 +959,7 @@ private fun normalizeQuranSearch(value: String): String =
 ) {
     var refresh by remember { mutableIntStateOf(0) }
     val key = e.title + "\u001f" + e.text + "\u001f" + e.source
+    var dhikrCount by remember(key) { mutableIntStateOf(prefs?.getInt("adhkar_count_" + key.hashCode(), 0) ?: 0) }
     val saved = remember(refresh) { prefs?.getStringSet("favorites", emptySet())?.contains(key) == true }
     Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -973,6 +974,18 @@ private fun normalizeQuranSearch(value: String): String =
         }
         Text(e.text, color = fg, fontSize = 19.sp, lineHeight = 33.sp, textAlign = TextAlign.Start)
         Text(e.source, color = muted, fontSize = 11.sp, lineHeight = 17.sp)
+        if (e.repeatCount > 1) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("العدد: $dhikrCount / ${e.repeatCount}", color = fg, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { dhikrCount = 0; prefs?.edit()?.putInt("adhkar_count_" + key.hashCode(), 0)?.apply() }) { Text("تصفير") }
+                    Button(onClick = {
+                        dhikrCount = if (dhikrCount + 1 >= e.repeatCount) 0 else dhikrCount + 1
+                        prefs?.edit()?.putInt("adhkar_count_" + key.hashCode(), dhikrCount)?.apply()
+                    }) { Text(if (dhikrCount + 1 >= e.repeatCount) "إكمال" else "تسبيح") }
+                }
+            }
+        }
     }
 }
 @Composable private fun ActionRow(title: String, desc: String, card: Color, fg: Color, muted: Color, click: () -> Unit) {
