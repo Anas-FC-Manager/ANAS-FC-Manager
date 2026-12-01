@@ -78,6 +78,7 @@ jobs:
 
   build-signed-release:
     name: Build fixed-signature release APK
+    needs: build-debug
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -128,6 +129,13 @@ jobs:
           assert len(lines) == 6236, f"Expected 6236 ayahs, got {len(lines)}"
           PY
           curl -fL --retry 3 "https://tanzil.net/res/text/metadata/quran-data.xml" -o app/src/main/assets/quran-data.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("app/src/main/assets/quran-data.xml").getroot()
+          suras = root.find("suras")
+          assert suras is not None and len(suras.findall("sura")) == 114
+          print("Verified Quran metadata: 114 surahs")
+          PY
       - name: Decode permanent signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANAS_WIRD_KEYSTORE_BASE64 }}
