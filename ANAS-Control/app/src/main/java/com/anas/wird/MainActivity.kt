@@ -1037,16 +1037,16 @@ private fun normalizeQuranSearch(value: String): String =
                 trailingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) })
         }
         if (normalizedQuery.isNotBlank()) {
-            item { Text("القرآن الكريم • \${quranResults.size}\${if (quranResults.size == 100) "+" else ""}", color = Gold, fontWeight = FontWeight.Bold) }
+            item { Text("القرآن الكريم • ${quranResults.size}${if (quranResults.size == 100) "+" else ""}", color = Gold, fontWeight = FontWeight.Bold) }
             if (quranLoadError) item { Text("تعذّر تحميل نص المصحف للبحث. افتح صفحة المصحف للتحقق من المصدر.", color = muted) }
             if (quranResults.isEmpty() && !quranLoadError) item { Text("لا توجد آيات مطابقة.", color = muted) }
-            items(quranResults, key = { "global-quran-\${it.surah}-\${it.ayah}" }) { verse ->
+            items(quranResults, key = { "global-quran-${it.surah}-${it.ayah}" }) { verse ->
                 Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("القرآن • سورة \${verse.surah} • الآية \${verse.ayah}", color = Gold, fontWeight = FontWeight.Bold)
+                    Text("القرآن • سورة ${verse.surah} • الآية ${verse.ayah}", color = Gold, fontWeight = FontWeight.Bold)
                     Text(verse.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp)
                 }
             }
-            item { Text("الأذكار والأدعية والبطاقات • \${results.size}", color = Gold, fontWeight = FontWeight.Bold) }
+            item { Text("الأذكار والأدعية والبطاقات • ${results.size}", color = Gold, fontWeight = FontWeight.Bold) }
             if (results.isEmpty()) item { Text("لا توجد نتائج في هذا القسم.", color = muted) }
             items(results) { EntryCard(it, card, fg, muted, prefs) }
         } else {
