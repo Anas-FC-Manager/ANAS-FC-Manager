@@ -628,7 +628,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
                 Text("تحدّي شخصي: $challengeCount / $challenge يوماً", color = fg, fontWeight = FontWeight.SemiBold)
                 LinearProgressIndicator(progress = { (challengeCount.toFloat() / challenge).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Gold)
                 Text("إنجازاتك", color = Gold, fontWeight = FontWeight.Bold)
-                listOf(1 to "بداية مباركة", 7 to "أسبوع من الثبات", 14 to "أسبوعان من المواظبة", 30 to "شهر من الاستمرار").forEach { (days, title) ->
+                listOf(1 to "بداية مباركة", 7 to "7 أيام مكتملة", 14 to "14 يوماً مكتملاً", 30 to "30 يوماً مكتملاً").forEach { (days, title) ->
                     Row(Modifier.fillMaxWidth().background(if (completed >= days) Gold.copy(alpha = 0.16f) else muted.copy(alpha = 0.08f), RoundedCornerShape(10.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (completed >= days) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock, null, tint = if (completed >= days) Gold else muted)
                         Spacer(Modifier.width(9.dp))
