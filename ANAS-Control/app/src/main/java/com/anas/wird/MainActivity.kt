@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("wird_local", MODE_PRIVATE)
+        PrayerTimes.configure(prefs.getFloat("location_lat", 15.5007f).toDouble(), prefs.getFloat("location_lon", 32.5599f).toDouble())
         setContent {
             var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
             var count by remember { mutableIntStateOf(prefs.getInt("count", 0)) }
@@ -106,7 +107,7 @@ class MainActivity : ComponentActivity() {
                             }
                             "الصلاة" -> PrayerPage(card, fg, muted, prefs)
                             "المصحف" -> QuranPage(card, fg, muted, prefs)
-                            "القبلة" -> QiblaPage(card, fg, muted)
+                            "القبلة" -> QiblaPage(card, fg, muted, prefs)
                             "التنبيهات" -> PrayerNotificationsPage(card, fg, muted, prefs)
                             "تذكير الذكر" -> DhikrReminderPage(card, fg, muted, prefs)
                             "المفضلة" -> FavoritesPage(card, fg, muted, prefs)
@@ -268,8 +269,35 @@ private val adhkar = listOf(
 @Composable private fun PrayerPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("مواقيت الصلاة • الخرطوم", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
-        item { Text("تقدير فلكي مبدئي بالطريقة المصرية: الفجر 19.5°، العشاء 17.5°، والعصر القياسي. التوقيت UTC+2. طابق الأوقات مع تقويم مسجدك، ثم عدّل الفروق بالدقائق أدناه.", color = muted, fontSize = 12.sp) }
+        item { Text("مواقيت الصلاة • " + prefs.getString("location_label", "الخرطوم"), color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
+        item {
+            var locationStatus by remember { mutableStateOf("الموقع الحالي: " + (prefs.getString("location_label", "الخرطوم") ?: "الخرطوم")) }
+            val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+                val allowed = grants[android.Manifest.permission.ACCESS_FINE_LOCATION] == true || grants[android.Manifest.permission.ACCESS_COARSE_LOCATION] == true
+                if (allowed) {
+                    try {
+                        val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+                        val providers = listOf(android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.GPS_PROVIDER)
+                        val loc = providers.mapNotNull { provider ->
+                            try { lm.getLastKnownLocation(provider) } catch (_: Exception) { null }
+                        }.maxByOrNull { it.time }
+                        if (loc != null) {
+                            PrayerTimes.configure(loc.latitude, loc.longitude)
+                            prefs.edit().putFloat("location_lat", loc.latitude.toFloat()).putFloat("location_lon", loc.longitude.toFloat()).putString("location_label", "موقعي الحالي").apply()
+                            locationStatus = "تم تحديث الإحداثيات من موقعك."
+                        } else locationStatus = "لم يتوفر موقع محفوظ بعد. فعّل GPS وحاول مرة أخرى."
+                    } catch (_: SecurityException) { locationStatus = "تعذر قراءة الموقع. تحقق من إذن الموقع." }
+                } else locationStatus = "لم تمنح إذن الموقع. يمكنك الاستمرار بإحداثيات الخرطوم."
+            }
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(locationStatus, color = fg)
+                OutlinedButton(onClick = {
+                    permissionLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                }, modifier = Modifier.fillMaxWidth()) { Text("استخدم موقعي لحساب المواقيت والقبلة") }
+                Text("يُطلب الإذن عند ضغطك فقط. لا يُرسل موقعك إلى أي خادم. يمكنك رفضه والمتابعة بإحداثيات الخرطوم.", color = muted, fontSize = 11.sp)
+            }
+        }
+        item { Text("تقدير فلكي مبدئي بالطريقة المصرية: الفجر 19.5°، العشاء 17.5°، والعصر القياسي. طابق الأوقات مع تقويم مسجدك، ثم عدّل الفروق بالدقائق أدناه.", color = muted, fontSize = 12.sp) }
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("ضبط فروق الدقائق", color = fg, fontWeight = FontWeight.Bold)
@@ -340,7 +368,7 @@ private val adhkar = listOf(
     }
 }
 
-@Composable private fun QiblaPage(card: Color, fg: Color, muted: Color) {
+@Composable private fun QiblaPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = LocalContext.current
     val sm = remember { context.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
     val sensor = remember { sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) }
@@ -359,11 +387,11 @@ private val adhkar = listOf(
         if (sensor != null) sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { sm.unregisterListener(listener) }
     }
-    val bearing = remember { qiblaBearing(15.5007, 32.5599) }.toFloat()
+    val bearing = remember(PrayerTimes.latitude, PrayerTimes.longitude) { qiblaBearing(PrayerTimes.latitude, PrayerTimes.longitude) }.toFloat()
     val angle = if (heading.isNaN()) bearing else (bearing - heading + 360f) % 360f
     Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("اتجاه القبلة", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("الخرطوم • دون صلاحية الموقع", color = muted)
+        Text(prefs.getString("location_label", "الخرطوم") ?: "الخرطوم", color = muted)
         Box(Modifier.size(250.dp).background(card, CircleShape), contentAlignment = Alignment.Center) {
             Text("N", color = muted, modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp))
             Text("➤", color = Gold, fontSize = 76.sp, modifier = Modifier.rotate(angle))
@@ -1130,15 +1158,23 @@ private fun normalizeQuranSearch(value: String): String =
 fun prayerOffsets(prefs: android.content.SharedPreferences): Map<String, Int> = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").associateWith { prefs.getInt("offset_" + it, 0) }
 
 object PrayerTimes {
-    private const val LAT = 15.5007
-    private const val LON = 32.5599
+    @Volatile var latitude: Double = 15.5007
+        private set
+    @Volatile var longitude: Double = 32.5599
+        private set
+    fun configure(lat: Double, lon: Double) {
+        if (lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0) {
+            latitude = lat
+            longitude = lon
+        }
+    }
     fun today() = forDate(LocalDate.now(PRAYER_ZONE))
     fun forDate(date: LocalDate, offsets: Map<String, Int> = emptyMap()): List<Pair<String, String>> {
         val g = 2.0 * Math.PI / date.lengthOfYear().toDouble() * (date.dayOfYear - 1)
         val eq = 229.18 * (0.000075 + 0.001868*cos(g) - 0.032077*sin(g) - 0.014615*cos(2*g) - 0.040849*sin(2*g))
         val dec = 0.006918 - 0.399912*cos(g) + 0.070257*sin(g) - 0.006758*cos(2*g) + 0.000907*sin(2*g) - 0.002697*cos(3*g) + 0.00148*sin(3*g)
-        val lat = Math.toRadians(LAT)
-        val noon = 720.0 - 4.0*LON - eq + 120.0
+        val lat = Math.toRadians(latitude)
+        val noon = 720.0 - 4.0*longitude - eq + 120.0
         fun ha(alt: Double): Double {
             val a = Math.toRadians(alt)
             val c = ((sin(a)-sin(lat)*sin(dec))/(cos(lat)*cos(dec))).coerceIn(-1.0,1.0)
