@@ -487,6 +487,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
     var target by remember { mutableIntStateOf(prefs.getInt("daily_target", 1)) }
     var progress by remember(today) { mutableIntStateOf(prefs.getInt("journey_progress_$today", 0)) }
     var done by remember(today) { mutableStateOf(prefs.getBoolean("journey_done_$today", false)) }
+    var challenge by remember { mutableIntStateOf(prefs.getInt("journey_challenge_days", 7).coerceIn(7, 30)) }
     val completed = (0..29).count { prefs.getBoolean("journey_done_" + LocalDate.now(PRAYER_ZONE).minusDays(it.toLong()).toString(), false) }
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("رحلتك مع الوِرد", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
@@ -500,7 +501,6 @@ class ClockChangeReceiver : BroadcastReceiver() {
                     Text("$target", color = fg, fontSize = 22.sp)
                     IconButton(onClick = { target = (target + 1).coerceAtMost(100); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Add, null, tint = Gold) }
                 }
-                var challenge by remember { mutableIntStateOf(prefs.getInt("journey_challenge_days", 7)) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("تحدّيك الشخصي", color = fg, modifier = Modifier.weight(1f))
                     listOf(7, 14, 30).forEach { days ->
