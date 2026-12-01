@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="anas_green">#123D31</color>
+    <color name="anas_green">#0D6B50</color>
+    <color name="anas_gold">#C6A15B</color>
+    <color name="anas_ivory">#F3EBDD</color>
+    <color name="anas_charcoal">#101713</color>
 </resources>
