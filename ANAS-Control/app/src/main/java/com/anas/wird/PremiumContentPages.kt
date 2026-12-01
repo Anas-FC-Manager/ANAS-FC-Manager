@@ -88,8 +88,18 @@ internal fun HadithLibraryPage(card: Color, fg: Color, muted: Color) {
 
 @Composable
 internal fun KhatmPlanPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    val todayEpoch = LocalDate.now().toEpochDay()
     var days by remember { mutableIntStateOf(prefs.getInt("khatm_days", 30).coerceIn(7, 60)) }
     var completed by remember { mutableIntStateOf(prefs.getInt("khatm_completed_pages", 0).coerceIn(0, 604)) }
+    var startEpoch by remember { androidx.compose.runtime.mutableLongStateOf(prefs.getLong("khatm_start_epoch", todayEpoch)) }
+    var todayCount by remember(todayEpoch) { mutableIntStateOf(prefs.getInt("khatm_today_$todayEpoch", 0)) }
+    val dayNumber = ((todayEpoch - startEpoch).toInt() + 1).coerceIn(1, days)
+    val base = 604 / days
+    val extra = 604 % days
+    val dailyTarget = base + if (dayNumber <= extra) 1 else 0
+    val pagesBeforeToday = (dayNumber - 1) * base + minOf(dayNumber - 1, extra)
+    val firstPage = pagesBeforeToday + 1
+    val lastPage = pagesBeforeToday + dailyTarget
     val pagesPerDay = ceil(604.0 / days).toInt()
     val remaining = 604 - completed
     val progress = completed / 604f
@@ -107,7 +117,12 @@ internal fun KhatmPlanPage(card: Color, fg: Color, muted: Color, prefs: android.
                     Text("مدة الختم", color = fg, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
                     Text("$days يوماً", color = PremiumGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
-                Slider(value = days.toFloat(), onValueChange = { days = it.toInt().coerceIn(7, 60) }, onValueChangeFinished = { prefs.edit().putInt("khatm_days", days).apply() }, valueRange = 7f..60f, steps = 52)
+                Slider(value = days.toFloat(), onValueChange = { days = it.toInt().coerceIn(7, 60) }, onValueChangeFinished = {
+                    prefs.edit().putInt("khatm_days", days).putLong("khatm_start_epoch", todayEpoch).apply()
+                    startEpoch = todayEpoch
+                    todayCount = 0
+                    prefs.edit().putInt("khatm_today_$todayEpoch", 0).apply()
+                }, valueRange = 7f..60f, steps = 52)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("7 أيام", color = muted, fontSize = 11.sp)
                     Text("30 يوماً", color = muted, fontSize = 11.sp)
@@ -119,24 +134,43 @@ internal fun KhatmPlanPage(card: Color, fg: Color, muted: Color, prefs: android.
         }
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("إنجازك في المصحف", color = fg, fontWeight = FontWeight.Bold)
+                Text("ورد اليوم • اليوم " + dayNumber + " من " + days, color = fg, fontWeight = FontWeight.Bold)
+                Text("من الصفحة " + firstPage + " إلى الصفحة " + lastPage, color = PremiumGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("أنجزت اليوم " + todayCount + " من " + dailyTarget + " صفحة", color = muted)
+                LinearProgressIndicator(progress = { (todayCount.toFloat() / dailyTarget).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = PremiumGold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        todayCount = (todayCount - 1).coerceAtLeast(0)
+                        completed = (completed - 1).coerceAtLeast(0)
+                        prefs.edit().putInt("khatm_today_$todayEpoch", todayCount).putInt("khatm_completed_pages", completed).apply()
+                    }) { Text("− صفحة") }
+                    Button(onClick = {
+                        todayCount = (todayCount + 1).coerceAtMost(dailyTarget)
+                        completed = (completed + 1).coerceAtMost(604)
+                        prefs.edit().putInt("khatm_today_$todayEpoch", todayCount).putInt("khatm_completed_pages", completed).apply()
+                    }) { Text("+ أتممت صفحة") }
+                }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("إنجاز الختمة", color = fg, fontWeight = FontWeight.Bold)
                 Text("$completed من 604 صفحة", color = PremiumGold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = PremiumGold)
-                Text("المتبقي $remaining صفحة • ${(progress * 100).toInt()}٪", color = muted)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { completed = (completed - 1).coerceAtLeast(0); prefs.edit().putInt("khatm_completed_pages", completed).apply() }) { Text("− صفحة") }
-                    Button(onClick = { completed = (completed + 1).coerceAtMost(604); prefs.edit().putInt("khatm_completed_pages", completed).apply() }) { Text("+ أتممت صفحة") }
-                }
-                OutlinedButton(onClick = { completed = 0; prefs.edit().putInt("khatm_completed_pages", 0).apply() }) { Text("بدء سجل جديد") }
+                Text("المتبقي " + remaining + " صفحة • " + (progress * 100).toInt() + "٪", color = muted)
+                TextButton(onClick = {
+                    completed = 0
+                    todayCount = 0
+                    startEpoch = todayEpoch
+                    prefs.edit().putInt("khatm_completed_pages", 0).putInt("khatm_today_$todayEpoch", 0).putLong("khatm_start_epoch", todayEpoch).apply()
+                }) { Text("بدء سجل ختمة جديد") }
             }
         }
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("تقسيم مقترح للورد", color = fg, fontWeight = FontWeight.Bold)
-                val base = 604 / days
-                val extra = 604 % days
-                Text("الأيام الأولى: ${base + if (extra > 0) 1 else 0} صفحة، ثم ${base} صفحة في بقية الأيام. يتوزع الفرق تلقائياً حتى تكتمل 604 صفحة.", color = muted, lineHeight = 23.sp)
-                Text("صفحتك التالية: ${(completed + 1).coerceAtMost(604)}", color = PremiumGold, fontWeight = FontWeight.Bold)
+                Text("تقسيم الخطة", color = fg, fontWeight = FontWeight.Bold)
+                Text("تُوزَّع الصفحات الـ604 بالتساوي قدر الإمكان، وتُضاف الصفحات الزائدة إلى الأيام الأولى حتى لا يبقى يوم أخير بحمل غير متوازن.", color = muted, lineHeight = 23.sp)
+                Text("صفحتك التالية في المصحف: " + (completed + 1).coerceAtMost(604), color = PremiumGold, fontWeight = FontWeight.Bold)
             }
         }
     }
