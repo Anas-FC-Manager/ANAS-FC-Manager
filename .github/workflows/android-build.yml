@@ -74,12 +74,24 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
-        run: gradle -p ANAS-Control :app:assembleDebug --stacktrace
+      - name: Restore persistent APK signing key
+        env:
+          ANAS_WIRD_SIGNING_PASSWORD: ${{ secrets.ANAS_WIRD_SIGNING_PASSWORD }}
+        run: |
+          test -n "$ANAS_WIRD_SIGNING_PASSWORD" || { echo "::error::Add the repository Actions secret ANAS_WIRD_SIGNING_PASSWORD before building the signed APK."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/anas-wird-signing"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$ANAS_WIRD_SIGNING_PASSWORD" --output "$RUNNER_TEMP/anas-wird-signing/anas-wird-release.p12" --decrypt ANAS-Control/keystore/anas-wird-release.p12.gpg
+          keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/anas-wird-signing/anas-wird-release.p12" -storepass "$ANAS_WIRD_SIGNING_PASSWORD" -alias anaswird >/dev/null
+          echo "ANAS_WIRD_KEYSTORE_FILE=$RUNNER_TEMP/anas-wird-signing/anas-wird-release.p12" >> "$GITHUB_ENV"
+          echo "ANAS_WIRD_KEYSTORE_PASSWORD=$ANAS_WIRD_SIGNING_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANAS_WIRD_KEY_ALIAS=anaswird" >> "$GITHUB_ENV"
+          echo "ANAS_WIRD_KEY_PASSWORD=$ANAS_WIRD_SIGNING_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        run: gradle -p ANAS-Control :app:assembleRelease --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Anas-Wird-debug-APK
-          path: ANAS-Control/app/build/outputs/apk/debug/app-debug.apk
+          name: Anas-Wird-signed-APK
+          path: ANAS-Control/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
