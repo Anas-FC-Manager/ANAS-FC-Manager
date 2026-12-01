@@ -924,6 +924,10 @@ private fun normalizeQuranSearch(value: String): String =
     } else {
         val surah = currentBook.surahs[selectedSurah - 1]
         val verses = currentBook.verses.filter { it.surah == selectedSurah }
+        val firstVerseWords = verses.firstOrNull()?.text?.split(" ", limit = 5).orEmpty()
+        val hasSeparateBismillah = selectedSurah != 1 && selectedSurah != 9 && firstVerseWords.size == 5
+        val bismillahText = if (hasSeparateBismillah) firstVerseWords.take(4).joinToString(" ") else ""
+        val firstVerseDisplay = if (hasSeparateBismillah) firstVerseWords.drop(4).joinToString(" ") else verses.firstOrNull()?.text.orEmpty()
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         LaunchedEffect(selectedSurah, currentLastAyah) {
             val firstVerseItem = if (selectedSurah != 1 && selectedSurah != 9) 2 else 1
@@ -943,10 +947,10 @@ private fun normalizeQuranSearch(value: String): String =
                     }) { Icon(Icons.Rounded.SkipNext, "السورة التالية", tint = Gold) }
                 }
             }
-            if (selectedSurah != 1 && selectedSurah != 9) {
+            if (hasSeparateBismillah) {
                 item {
                     Text(
-                        currentBook.verses.firstOrNull { it.surah == 1 && it.ayah == 1 }?.text.orEmpty(),
+                        bismillahText,
                         color = Gold,
                         fontSize = 21.sp,
                         textAlign = TextAlign.Center,
@@ -973,7 +977,7 @@ private fun normalizeQuranSearch(value: String): String =
                             prefs.edit().putInt("quran_last_surah", verse.surah).putInt("quran_last_ayah", verse.ayah).apply()
                         }) { Text("حُفظ الموضع", fontSize = 11.sp) }
                     }
-                    Text(verse.text, color = fg, fontSize = 23.sp, lineHeight = 43.sp, textAlign = TextAlign.Start)
+                    Text(if (verse.ayah == 1 && hasSeparateBismillah) firstVerseDisplay else verse.text, color = fg, fontSize = 23.sp, lineHeight = 43.sp, textAlign = TextAlign.Start)
                 }
             }
             item { Text("النص العثماني من مشروع تنزيل Tanzil • لا يُعدّل داخل التطبيق.", color = muted, fontSize = 11.sp) }
