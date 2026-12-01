@@ -141,6 +141,23 @@ private val verses = listOf(
     Entry("آية", "إِنَّ مَعَ الْعُسْرِ يُسْرًا", "سورة الشرح: 6 • المعنى: مع الشدة يسر من الله، وفي الآية تثبيت ورجاء. تفسير السعدي، تفسير الآية."),
     Entry("آية", "وَقُل رَّبِّ زِدْنِي عِلْمًا", "سورة طه: 114 • دعاء بطلب الزيادة من العلم النافع. تفسير السعدي، تفسير الآية.")
 )
+private val hadiths = listOf(
+    Entry("النية", "إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى", "صحيح البخاري 1، وصحيح مسلم 1907"),
+    Entry("حفظ اللسان", "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ", "صحيح البخاري 6018، وصحيح مسلم 47"),
+    Entry("محبة الخير للناس", "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ", "صحيح البخاري 13، وصحيح مسلم 45"),
+    Entry("حسن الخلق", "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ", "صحيح البخاري 10، وصحيح مسلم 40"),
+    Entry("فضل العلم", "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا، سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ", "صحيح مسلم 2699"),
+    Entry("الرفق بالنفس", "لَا تَغْضَبْ", "صحيح البخاري 6116"),
+    Entry("الكلمة الطيبة", "الْكَلِمَةُ الطَّيِّبَةُ صَدَقَةٌ", "صحيح البخاري 2989، وصحيح مسلم 1009"),
+    Entry("دوام العمل الصالح", "أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ", "صحيح البخاري 6464، وصحيح مسلم 783"),
+    Entry("التيسير", "يَسِّرُوا وَلَا تُعَسِّرُوا، وَبَشِّرُوا وَلَا تُنَفِّرُوا", "صحيح البخاري 69، وصحيح مسلم 1734"),
+    Entry("عدم احتقار المعروف", "لَا تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا، وَلَوْ أَنْ تَلْقَى أَخَاكَ بِوَجْهٍ طَلْقٍ", "صحيح مسلم 2626"),
+    Entry("فضل الطهارة", "الطُّهُورُ شَطْرُ الْإِيمَانِ", "صحيح مسلم 223"),
+    Entry("الرحمة", "الرَّاحِمُونَ يَرْحَمُهُمُ الرَّحْمَنُ، ارْحَمُوا مَنْ فِي الْأَرْضِ يَرْحَمْكُمْ مَنْ فِي السَّمَاءِ", "سنن أبي داود 4941، وجامع الترمذي 1924"),
+    Entry("الإحسان", "إِنَّ اللَّهَ كَتَبَ الْإِحْسَانَ عَلَى كُلِّ شَيْءٍ", "صحيح مسلم 1955"),
+    Entry("الدعاء", "الدُّعَاءُ هُوَ الْعِبَادَةُ", "سنن أبي داود 1479، وجامع الترمذي 2969")
+)
+
 private val duas = listOf(
     Entry("دعاء قرآني", "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", "سورة البقرة، الآية 201"),
     Entry("دعاء اليوم", "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ", "أبو داود 1522، صحيح")
@@ -340,14 +357,15 @@ private val adhkar = listOf(
 @Composable private fun AdhkarPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     var category by remember { mutableStateOf("الكل") }
     var query by remember { mutableStateOf("") }
-    val categories = listOf("الكل", "الصباح والمساء", "بعد الصلاة", "النوم", "أدعية قرآنية", "أدعية نبوية", "أذكار يومية")
-    val completeLibrary = remember { (morningEvening + postPrayer + sleepAdhkar + duas + extraDuas + adhkar + extraDailyAdhkar).distinctBy { it.title + it.text } }
+    val categories = listOf("الكل", "الصباح والمساء", "بعد الصلاة", "النوم", "أدعية قرآنية", "أدعية نبوية", "أحاديث نبوية", "أذكار يومية")
+    val completeLibrary = remember { (morningEvening + postPrayer + sleepAdhkar + duas + extraDuas + hadiths + adhkar + extraDailyAdhkar).distinctBy { it.title + it.text } }
     val categoryEntries = when (category) {
         "الصباح والمساء" -> morningEvening
         "بعد الصلاة" -> postPrayer
         "النوم" -> sleepAdhkar
         "أدعية قرآنية" -> duas + extraDuas.filter { it.source.contains("سورة") }
         "أدعية نبوية" -> duas + extraDuas.filterNot { it.source.contains("سورة") }
+        "أحاديث نبوية" -> hadiths
         "أذكار يومية" -> adhkar + extraDailyAdhkar
         else -> completeLibrary
     }
@@ -466,6 +484,7 @@ private val adhkar = listOf(
         item { ActionRow("دفتر التدبر", "احفظ الفوائد والخواطر والملاحظات", card, fg, muted) { open("دفتر التدبر") } }
         item { Text("الذكر والعبادة", color = Gold, fontWeight = FontWeight.Bold) }
         item { ActionRow("مكتبة الأذكار والأدعية", "أبواب متعددة، بحث، عدادات ومفضلة", card, fg, muted) { open("الأذكار") } }
+        item { ActionRow("أحاديث نبوية مختارة", "أحاديث قصيرة مع التخريج والمصدر", card, fg, muted) { open("الأذكار") } }
         item { ActionRow("عداد التسبيح", "اختيار الذكر والأهداف وحفظ العدد", card, fg, muted) { open("التسبيح") } }
         item { ActionRow("رحلتي مع الوِرد", "أهداف يومية وتحديات وتقويم إنجاز", card, fg, muted) { open("رحلتي") } }
         item { ActionRow("خطة ختم القرآن", "خطة مرنة من 7 إلى 60 يوماً مع متابعة الصفحات", card, fg, muted) { open("الختمة") } }
@@ -954,7 +973,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
     var expanded by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(prefs.getBoolean("focus_active", false)) }
     var selected by remember { mutableIntStateOf(prefs.getInt("focus_index", 0)) }
-    val entries = when (kind) { "أذكار الصباح والمساء" -> morningEvening; "أذكار بعد الصلاة" -> postPrayer; "أذكار النوم" -> sleepAdhkar; "أدعية" -> duas + extraDuas; "أذكار عامة" -> adhkar + extraDailyAdhkar; else -> verses }
+    val entries = when (kind) { "أذكار الصباح والمساء" -> morningEvening; "أذكار بعد الصلاة" -> postPrayer; "أذكار النوم" -> sleepAdhkar; "أدعية" -> duas + extraDuas; "أحاديث مختارة" -> hadiths; "أذكار عامة" -> adhkar + extraDailyAdhkar; else -> verses }
     val entry = entries[selected.coerceIn(0, entries.lastIndex)]
     Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("وضع التركيز", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -962,7 +981,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
         Box {
             OutlinedButton(onClick = { expanded = true }) { Text(kind, color = fg); Icon(Icons.Rounded.ExpandMore, null) }
             DropdownMenu(expanded, { expanded = false }) {
-                listOf("آيات", "أذكار الصباح والمساء", "أذكار بعد الصلاة", "أذكار النوم", "أدعية", "أذكار عامة").forEach { option ->
+                listOf("آيات", "أذكار الصباح والمساء", "أذكار بعد الصلاة", "أذكار النوم", "أدعية", "أحاديث مختارة", "أذكار عامة").forEach { option ->
                     DropdownMenuItem(text = { Text(option) }, onClick = { kind = option; selected = 0; prefs.edit().putString("focus_kind", option).putInt("focus_index", 0).apply(); expanded = false })
                 }
             }
@@ -986,7 +1005,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
     }
 }
 
-private fun allSavedEntries(): List<Entry> = (morningEvening + postPrayer + sleepAdhkar + duas + extraDuas + adhkar + extraDailyAdhkar + verses).distinctBy { it.title + it.text + it.source }
+private fun allSavedEntries(): List<Entry> = (morningEvening + postPrayer + sleepAdhkar + duas + extraDuas + hadiths + adhkar + extraDailyAdhkar + verses).distinctBy { it.title + it.text + it.source }
 
 private fun normalizeQuranSearch(value: String): String =
     java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFC)
