@@ -387,7 +387,7 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
 @Composable private fun DhikrReminderPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(prefs.getBoolean("dhikr_reminders", false)) }
-    var status by remember { mutableStateOf("إشعار عادي كل ساعتين بعد الفجر حتى منتصف الليل.") }
+    var status by remember { mutableStateOf("إشعار كل ساعتين بعد الفجر حتى منتصف الليل، دون أذان أو صوت مخصص.") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         enabled = granted
         prefs.edit().putBoolean("dhikr_reminders", granted).apply()
@@ -396,7 +396,7 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
     }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("تذكير الذكر", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("يصلك إشعار كل ساعتين بعد الفجر، ويتوقف عند منتصف الليل. لا يوجد صوت.", color = muted, lineHeight = 22.sp)
+        Text("يصلك إشعار كل ساعتين بعد الفجر حتى منتصف الليل. لا يوجد أذان أو صوت مخصص؛ صوت الإشعار يتبع إعدادات الهاتف.", color = muted, lineHeight = 22.sp)
         Row(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("تفعيل التذكير", color = fg, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
             Switch(checked = enabled, onCheckedChange = { on ->
