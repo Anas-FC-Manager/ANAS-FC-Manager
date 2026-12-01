@@ -17,6 +17,11 @@ class PrayerWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        fun refresh(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val component = android.content.ComponentName(context, PrayerWidgetProvider::class.java)
+            manager.getAppWidgetIds(component).forEach { updateWidget(context, manager, it) }
+        }
         fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
             val today = LocalDate.now(PRAYER_ZONE)
