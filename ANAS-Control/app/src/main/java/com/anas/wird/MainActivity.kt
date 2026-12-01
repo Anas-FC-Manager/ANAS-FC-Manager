@@ -467,8 +467,8 @@ private val adhkar = listOf(
         item { Text("الذكر والعبادة", color = Gold, fontWeight = FontWeight.Bold) }
         item { ActionRow("مكتبة الأذكار والأدعية", "أبواب متعددة، بحث، عدادات ومفضلة", card, fg, muted) { open("الأذكار") } }
         item { ActionRow("عداد التسبيح", "اختيار الذكر والأهداف وحفظ العدد", card, fg, muted) { open("التسبيح") } }
-        item { ActionRow("رحلتي مع الوِرد", "أهداف يومية وتحديات وتقويم إنجاز", card, fg, muted) { open("رحلتي") }
-        item { ActionRow("خطة ختم القرآن", "خطة مرنة من 7 إلى 60 يوماً مع متابعة الصفحات", card, fg, muted) { open("الختمة") } } }
+        item { ActionRow("رحلتي مع الوِرد", "أهداف يومية وتحديات وتقويم إنجاز", card, fg, muted) { open("رحلتي") } }
+        item { ActionRow("خطة ختم القرآن", "خطة مرنة من 7 إلى 60 يوماً مع متابعة الصفحات", card, fg, muted) { open("الختمة") } }
         item { ActionRow("وضع التركيز", "جلسة قراءة وذكر هادئة", card, fg, muted) { open("وضع التركيز") } }
         item { Text("الصلاة والموقع", color = Gold, fontWeight = FontWeight.Bold) }
         item { ActionRow("مواقيت الصلاة", "جدول أسبوعي، ضبط الدقائق واختيار المدينة", card, fg, muted) { open("الصلاة") } }
