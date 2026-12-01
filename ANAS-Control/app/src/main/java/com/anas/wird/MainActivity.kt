@@ -231,6 +231,7 @@ private val adhkar = listOf(
     val today = LocalDate.now(PRAYER_ZONE)
     val verse = verses[today.dayOfYear % verses.size]
     val dailyDua = (duas + extraDuas)[today.dayOfYear % (duas + extraDuas).size]
+    val dailyHadith = hadiths[today.dayOfYear % hadiths.size]
     val dayKey = today.toString()
     val target = prefs.getInt("daily_target", 1).coerceAtLeast(1)
     val progress = prefs.getInt("journey_progress_" + dayKey, 0)
@@ -291,6 +292,14 @@ private val adhkar = listOf(
                 Text(dailyDua.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp, textAlign = TextAlign.Center)
                 Text(dailyDua.source, color = muted, fontSize = 11.sp)
                 IconButton(onClick = { val set = prefs.getStringSet("favorites", emptySet())?.toMutableSet() ?: mutableSetOf(); set.add(dailyDua.title + "\u001f" + dailyDua.text + "\u001f" + dailyDua.source); prefs.edit().putStringSet("favorites", set).apply() }) { Icon(Icons.Rounded.BookmarkAdd, "حفظ الدعاء", tint = Gold) }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("حديث اليوم", color = Gold, fontWeight = FontWeight.Bold)
+                Text(dailyHadith.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp, textAlign = TextAlign.Center)
+                Text(dailyHadith.source, color = muted, fontSize = 11.sp)
+                TextButton(onClick = { val set = prefs.getStringSet("favorites", emptySet())?.toMutableSet() ?: mutableSetOf(); set.add(dailyHadith.title + "\u001f" + dailyHadith.text + "\u001f" + dailyHadith.source); prefs.edit().putStringSet("favorites", set).apply() }) { Text("حفظ الحديث") }
             }
         }
         if (showPrayerTable) item {
