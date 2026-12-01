@@ -68,6 +68,12 @@ jobs:
       - name: Build verification APK
         working-directory: ANAS-Control
         run: gradle --no-daemon assembleDebug
+      - name: Verify APK signature and package metadata
+        run: |
+          APK="ANAS-Control/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.anas.wird' versionCode='3' versionName='0.3.0'"
+          sha256sum "$APK"
       - name: Upload verification APK
         uses: actions/upload-artifact@v4
         with:
