@@ -992,19 +992,65 @@ private fun normalizeQuranSearch(value: String): String =
 }
 
 @Composable private fun SearchPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
+    var quranVerses by remember { mutableStateOf<List<QuranVerse>>(emptyList()) }
+    var quranLoadError by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        try {
+            quranVerses = withContext(Dispatchers.IO) {
+                val lines = context.assets.open("quran-uthmani.txt").bufferedReader(Charsets.UTF_8).use { reader ->
+                    reader.readLines().filter { it.isNotEmpty() && !it.startsWith("#") }
+                }
+                require(lines.size == 6236) { "Quran source incomplete" }
+                val result = ArrayList<QuranVerse>(6236)
+                var cursor = 0
+                canonicalQuranAyahCounts.forEachIndexed { index, count ->
+                    repeat(count) { ayahIndex ->
+                        result.add(QuranVerse(index + 1, ayahIndex + 1, lines[cursor++]))
+                    }
+                }
+                result
+            }
+        } catch (_: Exception) {
+            quranLoadError = true
+        }
+    }
+    val normalizedQuery = remember(query) { normalizeQuranSearch(query) }
     val results = allSavedEntries().filter {
-        query.isNotBlank() && (it.title.contains(query, true) || it.text.contains(query, true) || it.source.contains(query, true))
+        normalizedQuery.isNotBlank() && (
+            normalizeQuranSearch(it.title).contains(normalizedQuery) ||
+            normalizeQuranSearch(it.text).contains(normalizedQuery) ||
+            normalizeQuranSearch(it.source).contains(normalizedQuery)
+        )
+    }
+    val quranResults = remember(normalizedQuery, quranVerses) {
+        if (normalizedQuery.isBlank()) emptyList()
+        else quranVerses.filter { normalizeQuranSearch(it.text).contains(normalizedQuery) }.take(100)
     }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("ابحث في وِرد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+        item { Text("بحث شامل في وِرد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
         item {
             OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text("اكتب كلمة أو جزءاً من النص") }, singleLine = true,
+                label = { Text("ابحث في القرآن والأذكار والأدعية") }, singleLine = true,
                 trailingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) })
         }
-        if (query.isNotBlank() && results.isEmpty()) item { Text("لا توجد نتائج مطابقة.", color = muted) }
-        items(results) { EntryCard(it, card, fg, muted, prefs) }
+        if (normalizedQuery.isNotBlank()) {
+            item { Text("القرآن الكريم • \${quranResults.size}\${if (quranResults.size == 100) "+" else ""}", color = Gold, fontWeight = FontWeight.Bold) }
+            if (quranLoadError) item { Text("تعذّر تحميل نص المصحف للبحث. افتح صفحة المصحف للتحقق من المصدر.", color = muted) }
+            if (quranResults.isEmpty() && !quranLoadError) item { Text("لا توجد آيات مطابقة.", color = muted) }
+            items(quranResults, key = { "global-quran-\${it.surah}-\${it.ayah}" }) { verse ->
+                Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("القرآن • سورة \${verse.surah} • الآية \${verse.ayah}", color = Gold, fontWeight = FontWeight.Bold)
+                    Text(verse.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp)
+                }
+            }
+            item { Text("الأذكار والأدعية والبطاقات • \${results.size}", color = Gold, fontWeight = FontWeight.Bold) }
+            if (results.isEmpty()) item { Text("لا توجد نتائج في هذا القسم.", color = muted) }
+            items(results) { EntryCard(it, card, fg, muted, prefs) }
+        } else {
+            item { Text("اكتب كلمة للبحث في كامل نص القرآن والمحتوى المتاح داخل التطبيق.", color = muted) }
+        }
     }
 }
 
