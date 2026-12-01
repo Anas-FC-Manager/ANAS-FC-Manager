@@ -1039,9 +1039,9 @@ private fun normalizeQuranSearch(value: String): String =
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { dhikrCount = 0; prefs?.edit()?.putInt("adhkar_count_" + key.hashCode(), 0)?.apply() }) { Text("تصفير") }
                     Button(onClick = {
-                        dhikrCount = if (dhikrCount + 1 >= e.repeatCount) 0 else dhikrCount + 1
+                        dhikrCount = (dhikrCount + 1).coerceAtMost(e.repeatCount)
                         prefs?.edit()?.putInt("adhkar_count_" + key.hashCode(), dhikrCount)?.apply()
-                    }) { Text(if (dhikrCount + 1 >= e.repeatCount) "إكمال" else "تسبيح") }
+                    }) { Text(if (dhikrCount >= e.repeatCount) "مكتمل" else "تسبيح") }
                 }
             }
         }
