@@ -19,3 +19,6 @@
 
 ## مرجع الهوية من Canva
 أنس | وِرد UI System ولوحة الهوية البصرية: Emerald `#0D6B50`، Gold `#C6A15B`، Ivory `#F3EBDD`، Charcoal `#101713`.
+
+
+The deployment workflow runs a JavaScript syntax check before publishing the site.
