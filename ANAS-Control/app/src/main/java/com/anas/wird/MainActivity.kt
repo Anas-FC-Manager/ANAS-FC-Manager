@@ -483,6 +483,7 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
         if (!prefs.getBoolean("prayer_notifications", false)) return
         val prayer = intent.getStringExtra("prayer_name") ?: return
         PrayerNotificationScheduler.scheduleNext(context, prefs)
+        PrayerWidgetProvider.refresh(context)
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = "prayer_times"
