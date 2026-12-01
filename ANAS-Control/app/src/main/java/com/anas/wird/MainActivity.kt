@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                 }) { pad ->
                     Column(Modifier.fillMaxSize().padding(pad)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 13.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("أنس | وِرد", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text("أنس | وِرد+", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             IconButton(onClick = { dark = !dark; prefs.edit().putBoolean("dark", dark).apply() }) { Icon(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "تغيير المظهر", tint = Gold) }
                         }
                         when(page) {
@@ -290,6 +290,32 @@ private val adhkar = listOf(
                 } else locationStatus = "لم تمنح إذن الموقع. يمكنك الاستمرار بإحداثيات الخرطوم."
             }
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                var cityMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { cityMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("اختيار المدينة يدوياً: " + (prefs.getString("location_label", "الخرطوم") ?: "الخرطوم"))
+                    }
+                    DropdownMenu(expanded = cityMenu, onDismissRequest = { cityMenu = false }) {
+                        listOf(
+                            Triple("الخرطوم", 15.5007, 32.5599),
+                            Triple("أم درمان", 15.6445, 32.4777),
+                            Triple("بحري", 15.6392, 32.5342),
+                            Triple("بورتسودان", 19.6158, 37.2164),
+                            Triple("عطبرة", 17.7022, 33.9864),
+                            Triple("ود مدني", 14.4012, 33.5199),
+                            Triple("كسلا", 15.4500, 36.4000),
+                            Triple("الأبيض", 13.1842, 30.2167),
+                            Triple("نيالا", 12.0535, 24.8910)
+                        ).forEach { city ->
+                            DropdownMenuItem(text = { Text(city.first) }, onClick = {
+                                PrayerTimes.configure(city.second, city.third)
+                                prefs.edit().putFloat("location_lat", city.second.toFloat()).putFloat("location_lon", city.third.toFloat()).putString("location_label", city.first).apply()
+                                locationStatus = "تم اختيار " + city.first + " يدوياً."
+                                cityMenu = false
+                            })
+                        }
+                    }
+                }
                 Text(locationStatus, color = fg)
                 OutlinedButton(onClick = {
                     permissionLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
