@@ -386,7 +386,14 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
 
 @Composable private fun DhikrReminderPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = LocalContext.current
-    var enabled by remember { mutableStateOf(prefs.getBoolean("dhikr_reminders", false)) }
+    val notificationsAllowed = Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    var enabled by remember { mutableStateOf(prefs.getBoolean("dhikr_reminders", false) && notificationsAllowed) }
+    LaunchedEffect(notificationsAllowed) {
+        if (!notificationsAllowed && prefs.getBoolean("dhikr_reminders", false)) {
+            prefs.edit().putBoolean("dhikr_reminders", false).apply()
+            DhikrReminderScheduler.cancel(context)
+        }
+    }
     var status by remember { mutableStateOf("إشعار كل ساعتين بعد الفجر حتى منتصف الليل، دون أذان أو صوت مخصص.") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         enabled = granted
@@ -454,7 +461,14 @@ class DhikrReminderReceiver : BroadcastReceiver() {
 }
 @Composable private fun PrayerNotificationsPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var enabled by remember { mutableStateOf(prefs.getBoolean("prayer_notifications", false)) }
+    val notificationsAllowed = Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    var enabled by remember { mutableStateOf(prefs.getBoolean("prayer_notifications", false) && notificationsAllowed) }
+    LaunchedEffect(notificationsAllowed) {
+        if (!notificationsAllowed && prefs.getBoolean("prayer_notifications", false)) {
+            prefs.edit().putBoolean("prayer_notifications", false).apply()
+            PrayerNotificationScheduler.cancel(context)
+        }
+    }
     var status by remember { mutableStateOf("التنبيهات اختيارية وتعمل محلياً.") }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
