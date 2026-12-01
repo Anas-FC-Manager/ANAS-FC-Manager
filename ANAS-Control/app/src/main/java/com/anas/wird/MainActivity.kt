@@ -260,9 +260,9 @@ private val adhkar = listOf(
                     var value by remember(name) { mutableIntStateOf(prefs.getInt("offset_$name", 0)) }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text(name, color = fg, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { value = (value - 1).coerceAtLeast(-30); prefs.edit().putInt("offset_$name", value).apply(); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("−") }
+                        TextButton(onClick = { value = (value - 1).coerceAtLeast(-30); prefs.edit().putInt("offset_$name", value).apply(); PrayerWidgetProvider.refresh(context); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("−") }
                         Text("%+d د".format(value), color = fg)
-                        TextButton(onClick = { value = (value + 1).coerceAtMost(30); prefs.edit().putInt("offset_$name", value).apply(); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("+") }
+                        TextButton(onClick = { value = (value + 1).coerceAtMost(30); prefs.edit().putInt("offset_$name", value).apply(); PrayerWidgetProvider.refresh(context); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("+") }
                     }
                 }
                 Text("التعديل محلي على هذا الهاتف، من −30 إلى +30 دقيقة.", color = muted, fontSize = 11.sp)
@@ -488,6 +488,7 @@ class PrayerNotificationBootReceiver : BroadcastReceiver() {
             val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
             if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs)
             if (prefs.getBoolean("dhikr_reminders", false)) DhikrReminderScheduler.scheduleNext(context)
+            PrayerWidgetProvider.refresh(context)
         }
     }
 }
@@ -496,6 +497,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
         if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs)
         if (prefs.getBoolean("dhikr_reminders", false)) DhikrReminderScheduler.scheduleNext(context)
+        PrayerWidgetProvider.refresh(context)
     }
 }
 
