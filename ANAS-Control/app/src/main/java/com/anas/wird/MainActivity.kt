@@ -27,6 +27,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
             var count by remember { mutableIntStateOf(prefs.getInt("count", 0)) }
+            var tasbihTarget by remember { mutableIntStateOf(prefs.getInt("tasbih_target", 33).coerceIn(33, 1000)) }
             var page by remember { mutableStateOf("الرئيسية") }
             var dhikr by remember { mutableStateOf(prefs.getString("dhikr", "سُبْحَانَ اللَّهِ") ?: "سُبْحَانَ اللَّهِ") }
             val bg = if (dark) Green else Paper
@@ -90,7 +92,15 @@ class MainActivity : ComponentActivity() {
                                 Text("عداد التسبيح", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 var expanded by remember { mutableStateOf(false) }
                                 Box { OutlinedButton(onClick = { expanded = true }) { Text(dhikr, color = fg); Icon(Icons.Rounded.ExpandMore, null) }; DropdownMenu(expanded, { expanded = false }) { dhikrList.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { dhikr = it; prefs.edit().putString("dhikr", it).apply(); expanded = false }) } } }
-                                Box(Modifier.size(230.dp).background(card, CircleShape).clickable { count++; prefs.edit().putInt("count", count).apply() }, contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(count.toString(), color = fg, fontSize = 54.sp); Text("اضغط للتسبيح", color = muted) } }
+                                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("هدفك", color = muted)
+                                    listOf(33, 100, 1000).forEach { goal ->
+                                        FilterChip(selected = tasbihTarget == goal, onClick = { tasbihTarget = goal; prefs.edit().putInt("tasbih_target", goal).apply() }, label = { Text(goal.toString()) })
+                                    }
+                                }
+                                Box(Modifier.size(230.dp).background(card, CircleShape).clickable { count++; prefs.edit().putInt("count", count).apply() }, contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(count.toString(), color = fg, fontSize = 54.sp); Text("اضغط للتسبيح", color = muted); Text("الهدف " + tasbihTarget, color = Gold, fontSize = 12.sp) } }
+                                LinearProgressIndicator(progress = { (count.toFloat() / tasbihTarget.toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Gold)
+                                Text(if (count >= tasbihTarget) "أكملت هدفك، تقبّل الله منك." else "باقي " + (tasbihTarget - count).coerceAtLeast(0) + " للوصول إلى هدفك.", color = muted)
                                 OutlinedButton(onClick = { count = 0; prefs.edit().putInt("count", 0).apply() }) { Icon(Icons.Rounded.Refresh, null); Text("تصفير العداد") }
                                 Text("يُحفظ العدد على هذا الهاتف فقط.", color = muted, fontSize = 12.sp)
                             }
@@ -104,6 +114,7 @@ class MainActivity : ComponentActivity() {
                             "رحلتي" -> JourneyPage(card, fg, muted, prefs)
                             "دفتر التدبر" -> ReflectionPage(card, fg, muted, prefs)
                             "وضع التركيز" -> FocusPage(card, fg, muted, prefs)
+                            "الخصوصية" -> PrivacyPage(card, fg, muted)
                             else -> MorePage(card, fg, muted, prefs) { page = it }
                         }
                     }
@@ -115,7 +126,7 @@ class MainActivity : ComponentActivity() {
 
 private val canonicalQuranAyahCounts = listOf(7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6)
 
-private data class Entry(val title: String, val text: String, val source: String)
+private data class Entry(val title: String, val text: String, val source: String, val repeatCount: Int = 1)
 private data class QuranSurah(val number: Int, val name: String, val ayahCount: Int, val revelation: String)
 private data class QuranVerse(val surah: Int, val ayah: Int, val text: String)
 private data class QuranBook(val surahs: List<QuranSurah>, val verses: List<QuranVerse>)
@@ -133,16 +144,33 @@ private val duas = listOf(
 )
 private val morningEvening = listOf(
     Entry("سيد الاستغفار • صباحاً ومساءً", "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "صحيح البخاري 6306"),
-    Entry("ذكر الصباح والمساء", "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ", "صحيح مسلم 2723 • صيغة الصباح. وفي المساء: «أمسينا وأمسى الملك لله» و«خير ما في هذه الليلة» و«شر ما في هذه الليلة».") ,
-    Entry("التسبيح", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "صحيح البخاري 6405 • مائة مرة في اليوم"),
-    Entry("ذكر عظيم الأجر", "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "صحيح البخاري 3293 • مائة مرة في اليوم، كما في الحديث."),
-    Entry("ذكر الصباح والمساء", "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ", "صيغة الصباح • جامع الترمذي 3391، قال الترمذي: حسن. وفي المساء: «اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك النشور».")
+    Entry("ذكر الصباح", "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ", "صحيح مسلم 2723 • صيغة الصباح"),
+    Entry("ذكر المساء", "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ", "صحيح مسلم 2723 • صيغة المساء"),
+    Entry("التسبيح", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "صحيح البخاري 6405 • مائة مرة في اليوم", 100),
+    Entry("ذكر عظيم الأجر", "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "صحيح البخاري 3293 • مائة مرة في اليوم، كما في الحديث.", 100),
+
 );
+private val postPrayer = listOf(
+    Entry("الاستغفار بعد الصلاة", "أَسْتَغْفِرُ اللَّهَ", "صحيح مسلم 591 • ثلاث مرات بعد الصلاة", 3),
+    Entry("دعاء السلام بعد الصلاة", "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ", "صحيح مسلم 591"),
+    Entry("سبحان الله", "سُبْحَانَ اللَّهِ", "صحيح مسلم 597 • 33 مرة بعد الصلاة", 33),
+    Entry("الحمد لله", "الْحَمْدُ لِلَّهِ", "صحيح مسلم 597 • 33 مرة بعد الصلاة", 33),
+    Entry("الله أكبر", "اللَّهُ أَكْبَرُ", "صحيح مسلم 597 • 33 مرة بعد الصلاة", 33),
+    Entry("تمام المائة", "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "صحيح مسلم 597 • مرة واحدة لإتمام المائة")
+)
+private val sleepAdhkar = listOf(
+    Entry("تسبيح فاطمة قبل النوم", "سُبْحَانَ اللَّهِ", "صحيح البخاري 5362 • 33 مرة", 33),
+    Entry("تحميد قبل النوم", "الْحَمْدُ لِلَّهِ", "صحيح البخاري 5362 • 33 مرة", 33),
+    Entry("تكبير قبل النوم", "اللَّهُ أَكْبَرُ", "صحيح البخاري 5362 • 34 مرة", 34),
+    Entry("ذكر النوم", "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا", "صحيح البخاري 6324"),
+    Entry("آية الكرسي", "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ", "سورة البقرة: 255 • صحيح البخاري 2311"),
+    Entry("المعوذات قبل النوم", "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ ٱللَّهُ ٱلصَّمَدُ لَمْ يَلِدْ وَلَمْ يُولَدْ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ\nبِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ مِن شَرِّ مَا خَلَقَ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ\nبِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ مَلِكِ ٱلنَّاسِ إِلَٰهِ ٱلنَّاسِ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ", "صحيح البخاري 5017 • السور الثلاث كاملة، وتُكرر المجموعة ثلاث مرات", 3),
+    Entry("آخر آيتين من البقرة", "ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيْهِ مِن رَّبِّهِۦ وَٱلْمُؤْمِنُونَ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِۦ وَقَالُوا۟ سَمِعْنَا وَأَطَعْنَا غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ ٱلْمَصِيرُ\nلَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ", "سورة البقرة: 285-286 • صحيح البخاري 5009")
+)
 private val adhkar = listOf(
     Entry("سيد الاستغفار", "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "صحيح البخاري 6306"),
-    Entry("ذكر", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "صحيح البخاري 6405، مائة مرة في اليوم"),
-    Entry("ذكران عظيمان", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", "من حديث: «كلمتان خفيفتان على اللسان...» • صحيح البخاري 6406، وصحيح مسلم 2694"),
-    Entry("ذكر بعد الصلاة", "سُبْحَانَ اللَّهِ (٣٣ مرة)، وَالْحَمْدُ لِلَّهِ (٣٣ مرة)، وَاللَّهُ أَكْبَرُ (٣٣ مرة)، ثم: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "صحيح مسلم 597 • مجموعها مائة، والتهليل تمام المائة.")
+    Entry("ذكر", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "صحيح البخاري 6405، مائة مرة في اليوم", 100),
+    Entry("ذكران عظيمان", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", "صحيح البخاري 6406، وصحيح مسلم 2694")
 )
 
 @Composable private fun HomePage(card: Color, fg: Color, muted: Color, dark: Boolean, prefs: android.content.SharedPreferences, open: (String) -> Unit) {
@@ -220,11 +248,18 @@ private val adhkar = listOf(
 
 @Composable private fun AdhkarPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     var category by remember { mutableStateOf("الكل") }
-    val categories = listOf("الكل", "الصباح والمساء", "أدعية", "أذكار عامة")
-    val entries = when (category) { "الصباح والمساء" -> morningEvening; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> (morningEvening + duas + adhkar).distinctBy { it.text } }
+    val categories = listOf("الكل", "الصباح والمساء", "بعد الصلاة", "النوم", "أدعية", "أذكار عامة")
+    val entries = when (category) {
+        "الصباح والمساء" -> morningEvening
+        "بعد الصلاة" -> postPrayer
+        "النوم" -> sleepAdhkar
+        "أدعية" -> duas
+        "أذكار عامة" -> adhkar
+        else -> (morningEvening + postPrayer + sleepAdhkar + duas + adhkar).distinctBy { it.text }
+    }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("أذكار مختارة موثقة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { categories.forEach { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) } } }
+        item { LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(categories) { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) } } }
         items(entries) { EntryCard(it, card, fg, muted, prefs) }
         item { Text("هذه مجموعة مختارة وليست حصن المسلم كاملاً. المراجع مثبتة مع كل نص.", color = muted, fontSize = 12.sp) }
     }
@@ -242,9 +277,9 @@ private val adhkar = listOf(
                     var value by remember(name) { mutableIntStateOf(prefs.getInt("offset_$name", 0)) }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text(name, color = fg, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { value = (value - 1).coerceAtLeast(-30); prefs.edit().putInt("offset_$name", value).apply(); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("−") }
+                        TextButton(onClick = { value = (value - 1).coerceAtLeast(-30); prefs.edit().putInt("offset_$name", value).apply(); PrayerWidgetProvider.refresh(context); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("−") }
                         Text("%+d د".format(value), color = fg)
-                        TextButton(onClick = { value = (value + 1).coerceAtMost(30); prefs.edit().putInt("offset_$name", value).apply(); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("+") }
+                        TextButton(onClick = { value = (value + 1).coerceAtMost(30); prefs.edit().putInt("offset_$name", value).apply(); PrayerWidgetProvider.refresh(context); if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs) }) { Text("+") }
                     }
                 }
                 Text("التعديل محلي على هذا الهاتف، من −30 إلى +30 دقيقة.", color = muted, fontSize = 11.sp)
@@ -273,7 +308,35 @@ private val adhkar = listOf(
         ActionRow("تنبيهات الصلاة", "إشعار عادي عند دخول وقت كل صلاة", card, fg, muted) { open("التنبيهات") }
         ActionRow("الأذكار المختارة", "أذكار صحيحة مع المصدر والتخريج", card, fg, muted) { open("الأذكار") }
         ActionRow("تذكير الذكر", "إشعار كل ساعتين من بعد الفجر حتى منتصف الليل", card, fg, muted) { open("تذكير الذكر") }
-        ActionRow("الموقع والخصوصية", "الخرطوم محددة افتراضياً، ولا يُطلب موقعك", card, fg, muted) {}
+        ActionRow("الخصوصية والأذونات", "بياناتك محلية ولا نطلب موقعك أو الإنترنت", card, fg, muted) { open("الخصوصية") }
+    }
+}
+
+@Composable private fun PrivacyPage(card: Color, fg: Color, muted: Color) {
+    val context = LocalContext.current
+    val notificationGranted = Build.VERSION.SDK_INT < 33 ||
+        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("الخصوصية والأذونات", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("بياناتك على هاتفك", color = Gold, fontWeight = FontWeight.Bold)
+            Text("لا يحتوي التطبيق على حسابات أو إعلانات أو أدوات تتبع. المفضلة والتقدم والملاحظات والإعدادات تُحفظ محلياً باستخدام تخزين التطبيق.", color = fg, lineHeight = 23.sp)
+            Text("النسخ الاحتياطي السحابي ونقل بيانات التطبيق معطّلان في إعدادات أندرويد.", color = muted, fontSize = 12.sp)
+        }
+        Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("الأذونات", color = Gold, fontWeight = FontWeight.Bold)
+            Text("الموقع: لا يُطلب ولا يُرسل. الحساب الافتراضي للخرطوم.", color = fg)
+            Text("الإنترنت: غير مطلوب في بيان التطبيق.", color = fg)
+            Text("الإشعارات: " + if (notificationGranted) "مسموح بها حالياً أو غير مطلوبة على إصدارك." else "غير مسموح بها حالياً.", color = fg)
+            Text("المستشعر: يُقرأ محلياً عند فتح صفحة القبلة فقط.", color = fg)
+            Text("استقبال إعادة تشغيل الهاتف: لإعادة جدولة التنبيهات التي اخترت تفعيلها.", color = fg)
+        }
+        Button(onClick = {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + context.packageName))
+            context.startActivity(intent)
+        }, modifier = Modifier.fillMaxWidth()) { Text("إدارة أذونات التطبيق من إعدادات الهاتف") }
+        Text("يمكنك إيقاف الإشعارات من إعدادات الهاتف. حذف التطبيق يمسح بياناته المحلية.", color = muted, fontSize = 12.sp)
     }
 }
 
@@ -323,8 +386,15 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
 
 @Composable private fun DhikrReminderPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = LocalContext.current
-    var enabled by remember { mutableStateOf(prefs.getBoolean("dhikr_reminders", false)) }
-    var status by remember { mutableStateOf("إشعار عادي كل ساعتين بعد الفجر حتى منتصف الليل.") }
+    val notificationsAllowed = Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    var enabled by remember { mutableStateOf(prefs.getBoolean("dhikr_reminders", false) && notificationsAllowed) }
+    LaunchedEffect(notificationsAllowed) {
+        if (!notificationsAllowed && prefs.getBoolean("dhikr_reminders", false)) {
+            prefs.edit().putBoolean("dhikr_reminders", false).apply()
+            DhikrReminderScheduler.cancel(context)
+        }
+    }
+    var status by remember { mutableStateOf("إشعار كل ساعتين بعد الفجر حتى منتصف الليل، دون أذان أو صوت مخصص.") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         enabled = granted
         prefs.edit().putBoolean("dhikr_reminders", granted).apply()
@@ -333,7 +403,7 @@ private fun qiblaBearing(lat: Double, lon: Double): Double {
     }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("تذكير الذكر", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("يصلك إشعار كل ساعتين بعد الفجر، ويتوقف عند منتصف الليل. لا يوجد صوت.", color = muted, lineHeight = 22.sp)
+        Text("يصلك إشعار كل ساعتين بعد الفجر حتى منتصف الليل. لا يوجد أذان أو صوت مخصص؛ صوت الإشعار يتبع إعدادات الهاتف.", color = muted, lineHeight = 22.sp)
         Row(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("تفعيل التذكير", color = fg, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
             Switch(checked = enabled, onCheckedChange = { on ->
@@ -379,19 +449,29 @@ class DhikrReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("dhikr_reminders", false)) return
-        if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channel = "dhikr_reminders"
-            if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "تذكير الذكر", NotificationManager.IMPORTANCE_DEFAULT))
-            val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, channel) else android.app.Notification.Builder(context)
-            manager.notify(7303, builder.setSmallIcon(android.R.drawable.ic_menu_info_details).setContentTitle("تذكير الذكر").setContentText("لا تنسَ ذكر الله").setAutoCancel(true).build())
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            prefs.edit().putBoolean("dhikr_reminders", false).apply()
+            DhikrReminderScheduler.cancel(context)
+            return
         }
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = "dhikr_reminders"
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "تذكير الذكر", NotificationManager.IMPORTANCE_DEFAULT))
+        val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, channel) else android.app.Notification.Builder(context)
+        manager.notify(7303, builder.setSmallIcon(android.R.drawable.ic_menu_info_details).setContentTitle("تذكير الذكر").setContentText("لا تنسَ ذكر الله").setAutoCancel(true).build())
         DhikrReminderScheduler.scheduleNext(context)
     }
 }
 @Composable private fun PrayerNotificationsPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var enabled by remember { mutableStateOf(prefs.getBoolean("prayer_notifications", false)) }
+    val notificationsAllowed = Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    var enabled by remember { mutableStateOf(prefs.getBoolean("prayer_notifications", false) && notificationsAllowed) }
+    LaunchedEffect(notificationsAllowed) {
+        if (!notificationsAllowed && prefs.getBoolean("prayer_notifications", false)) {
+            prefs.edit().putBoolean("prayer_notifications", false).apply()
+            PrayerNotificationScheduler.cancel(context)
+        }
+    }
     var status by remember { mutableStateOf("التنبيهات اختيارية وتعمل محلياً.") }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -453,8 +533,14 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("prayer_notifications", false)) return
         val prayer = intent.getStringExtra("prayer_name") ?: return
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            prefs.edit().putBoolean("prayer_notifications", false).apply()
+            PrayerNotificationScheduler.cancel(context)
+            PrayerWidgetProvider.refresh(context)
+            return
+        }
         PrayerNotificationScheduler.scheduleNext(context, prefs)
-        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        PrayerWidgetProvider.refresh(context)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = "prayer_times"
         if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "تنبيهات الصلاة", NotificationManager.IMPORTANCE_DEFAULT))
@@ -470,6 +556,7 @@ class PrayerNotificationBootReceiver : BroadcastReceiver() {
             val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
             if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs)
             if (prefs.getBoolean("dhikr_reminders", false)) DhikrReminderScheduler.scheduleNext(context)
+            PrayerWidgetProvider.refresh(context)
         }
     }
 }
@@ -478,6 +565,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
         if (prefs.getBoolean("prayer_notifications", false)) PrayerNotificationScheduler.scheduleNext(context, prefs)
         if (prefs.getBoolean("dhikr_reminders", false)) DhikrReminderScheduler.scheduleNext(context)
+        PrayerWidgetProvider.refresh(context)
     }
 }
 
@@ -485,22 +573,32 @@ class ClockChangeReceiver : BroadcastReceiver() {
 @Composable private fun JourneyPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val today = LocalDate.now(PRAYER_ZONE).toString()
     var target by remember { mutableIntStateOf(prefs.getInt("daily_target", 1)) }
+    var targetKind by remember { mutableStateOf(prefs.getString("daily_target_kind", "أذكار") ?: "أذكار") }
+    var targetMenu by remember { mutableStateOf(false) }
     var progress by remember(today) { mutableIntStateOf(prefs.getInt("journey_progress_$today", 0)) }
     var done by remember(today) { mutableStateOf(prefs.getBoolean("journey_done_$today", false)) }
+    var challenge by remember { mutableIntStateOf(prefs.getInt("journey_challenge_days", 7).coerceIn(7, 30)) }
     val completed = (0..29).count { prefs.getBoolean("journey_done_" + LocalDate.now(PRAYER_ZONE).minusDays(it.toLong()).toString(), false) }
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("رحلتك مع الوِرد", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("هدفك اليومي", color = Gold, fontWeight = FontWeight.Bold)
-                Text("اختر ورداً بسيطاً تستطيع المحافظة عليه.", color = muted)
+                Text("اختر نوع الورد وعدداً بسيطاً تستطيع المحافظة عليه.", color = muted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("هدف الأذكار أو الصفحات", color = fg, modifier = Modifier.weight(1f))
+                    Box {
+                        OutlinedButton(onClick = { targetMenu = true }) { Text(targetKind, color = fg); Icon(Icons.Rounded.ExpandMore, null) }
+                        DropdownMenu(expanded = targetMenu, onDismissRequest = { targetMenu = false }) {
+                            listOf("أذكار", "صفحات القرآن").forEach { option ->
+                                DropdownMenuItem(text = { Text(option) }, onClick = { targetKind = option; prefs.edit().putString("daily_target_kind", option).apply(); targetMenu = false })
+                            }
+                        }
+                    }
+                    Text("هدفك", color = fg, modifier = Modifier.weight(1f))
                     IconButton(onClick = { target = (target - 1).coerceAtLeast(1); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Remove, null, tint = Gold) }
                     Text("$target", color = fg, fontSize = 22.sp)
                     IconButton(onClick = { target = (target + 1).coerceAtMost(100); prefs.edit().putInt("daily_target", target).apply() }) { Icon(Icons.Rounded.Add, null, tint = Gold) }
                 }
-                var challenge by remember { mutableIntStateOf(prefs.getInt("journey_challenge_days", 7)) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("تحدّيك الشخصي", color = fg, modifier = Modifier.weight(1f))
                     listOf(7, 14, 30).forEach { days ->
@@ -552,7 +650,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
                 Text("تحدّي شخصي: $challengeCount / $challenge يوماً", color = fg, fontWeight = FontWeight.SemiBold)
                 LinearProgressIndicator(progress = { (challengeCount.toFloat() / challenge).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Gold)
                 Text("إنجازاتك", color = Gold, fontWeight = FontWeight.Bold)
-                listOf(1 to "بداية مباركة", 7 to "أسبوع من الثبات", 14 to "أسبوعان من المواظبة", 30 to "شهر من الاستمرار").forEach { (days, title) ->
+                listOf(1 to "بداية مباركة", 7 to "7 أيام مكتملة", 14 to "14 يوماً مكتملاً", 30 to "30 يوماً مكتملاً").forEach { (days, title) ->
                     Row(Modifier.fillMaxWidth().background(if (completed >= days) Gold.copy(alpha = 0.16f) else muted.copy(alpha = 0.08f), RoundedCornerShape(10.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (completed >= days) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock, null, tint = if (completed >= days) Gold else muted)
                         Spacer(Modifier.width(9.dp))
@@ -626,7 +724,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
     var expanded by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(prefs.getBoolean("focus_active", false)) }
     var selected by remember { mutableIntStateOf(prefs.getInt("focus_index", 0)) }
-    val entries = when (kind) { "أذكار الصباح والمساء" -> morningEvening; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> verses }
+    val entries = when (kind) { "أذكار الصباح والمساء" -> morningEvening; "أذكار بعد الصلاة" -> postPrayer; "أذكار النوم" -> sleepAdhkar; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> verses }
     val entry = entries[selected.coerceIn(0, entries.lastIndex)]
     Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("وضع التركيز", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -634,7 +732,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
         Box {
             OutlinedButton(onClick = { expanded = true }) { Text(kind, color = fg); Icon(Icons.Rounded.ExpandMore, null) }
             DropdownMenu(expanded, { expanded = false }) {
-                listOf("آيات", "أذكار الصباح والمساء", "أدعية", "أذكار عامة").forEach { option ->
+                listOf("آيات", "أذكار الصباح والمساء", "أذكار بعد الصلاة", "أذكار النوم", "أدعية", "أذكار عامة").forEach { option ->
                     DropdownMenuItem(text = { Text(option) }, onClick = { kind = option; selected = 0; prefs.edit().putString("focus_kind", option).putInt("focus_index", 0).apply(); expanded = false })
                 }
             }
@@ -658,12 +756,12 @@ class ClockChangeReceiver : BroadcastReceiver() {
     }
 }
 
-private fun allSavedEntries(): List<Entry> = (morningEvening + duas + adhkar + verses).distinctBy { it.title + it.text + it.source }
+private fun allSavedEntries(): List<Entry> = (morningEvening + postPrayer + sleepAdhkar + duas + adhkar + verses).distinctBy { it.title + it.text + it.source }
 
 private fun normalizeQuranSearch(value: String): String =
     java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFC)
         .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
-        .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+        .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ٱ', 'ا')
         .replace('ى', 'ي').replace('ؤ', 'و').replace('ئ', 'ي')
         .trim()
 
@@ -693,9 +791,11 @@ private fun normalizeQuranSearch(value: String): String =
                             val count = canonicalQuranAyahCounts.getOrNull(number - 1) ?: 0
                             val name = parser.getAttributeValue(null, "name") ?: ""
                             val type = parser.getAttributeValue(null, "type") ?: ""
-                            if (number in 1..114 && count > 0 && name.isNotBlank()) {
-                                surahs.add(QuranSurah(number, name, count, type))
-                            }
+                            val metadataAyahCount = parser.getAttributeValue(null, "ayas")?.toIntOrNull()
+                            require(number in 1..114 && count > 0 && name.isNotBlank()) { "بيانات سورة غير صالحة: $number" }
+                            require(metadataAyahCount == count) { "عدد آيات السورة $number لا يطابق بيانات المصدر" }
+                            require(type == "Meccan" || type == "Medinan") { "نوع نزول السورة غير معروف: $number" }
+                            surahs.add(QuranSurah(number, name, count, type))
                         }
                         event = parser.next()
                     }
@@ -846,6 +946,10 @@ private fun normalizeQuranSearch(value: String): String =
     } else {
         val surah = currentBook.surahs[selectedSurah - 1]
         val verses = currentBook.verses.filter { it.surah == selectedSurah }
+        val firstVerseWords = verses.firstOrNull()?.text?.split(" ", limit = 5).orEmpty()
+        val hasSeparateBismillah = selectedSurah != 1 && selectedSurah != 9 && firstVerseWords.size == 5
+        val bismillahText = if (hasSeparateBismillah) firstVerseWords.take(4).joinToString(" ") else ""
+        val firstVerseDisplay = if (hasSeparateBismillah) firstVerseWords.drop(4).joinToString(" ") else verses.firstOrNull()?.text.orEmpty()
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         LaunchedEffect(selectedSurah, currentLastAyah) {
             val firstVerseItem = if (selectedSurah != 1 && selectedSurah != 9) 2 else 1
@@ -865,10 +969,10 @@ private fun normalizeQuranSearch(value: String): String =
                     }) { Icon(Icons.Rounded.SkipNext, "السورة التالية", tint = Gold) }
                 }
             }
-            if (selectedSurah != 1 && selectedSurah != 9) {
+            if (hasSeparateBismillah) {
                 item {
                     Text(
-                        currentBook.verses.firstOrNull { it.surah == 1 && it.ayah == 1 }?.text.orEmpty(),
+                        bismillahText,
                         color = Gold,
                         fontSize = 21.sp,
                         textAlign = TextAlign.Center,
@@ -895,7 +999,7 @@ private fun normalizeQuranSearch(value: String): String =
                             prefs.edit().putInt("quran_last_surah", verse.surah).putInt("quran_last_ayah", verse.ayah).apply()
                         }) { Text("حُفظ الموضع", fontSize = 11.sp) }
                     }
-                    Text(verse.text, color = fg, fontSize = 23.sp, lineHeight = 43.sp, textAlign = TextAlign.Start)
+                    Text(if (verse.ayah == 1 && hasSeparateBismillah) firstVerseDisplay else verse.text, color = fg, fontSize = 23.sp, lineHeight = 43.sp, textAlign = TextAlign.Start)
                 }
             }
             item { Text("النص العثماني من مشروع تنزيل Tanzil • لا يُعدّل داخل التطبيق.", color = muted, fontSize = 11.sp) }
@@ -915,19 +1019,65 @@ private fun normalizeQuranSearch(value: String): String =
 }
 
 @Composable private fun SearchPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
+    var quranVerses by remember { mutableStateOf<List<QuranVerse>>(emptyList()) }
+    var quranLoadError by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        try {
+            quranVerses = withContext(Dispatchers.IO) {
+                val lines = context.assets.open("quran-uthmani.txt").bufferedReader(Charsets.UTF_8).use { reader ->
+                    reader.readLines().filter { it.isNotEmpty() && !it.startsWith("#") }
+                }
+                require(lines.size == 6236) { "Quran source incomplete" }
+                val result = ArrayList<QuranVerse>(6236)
+                var cursor = 0
+                canonicalQuranAyahCounts.forEachIndexed { index, count ->
+                    repeat(count) { ayahIndex ->
+                        result.add(QuranVerse(index + 1, ayahIndex + 1, lines[cursor++]))
+                    }
+                }
+                result
+            }
+        } catch (_: Exception) {
+            quranLoadError = true
+        }
+    }
+    val normalizedQuery = remember(query) { normalizeQuranSearch(query) }
     val results = allSavedEntries().filter {
-        query.isNotBlank() && (it.title.contains(query, true) || it.text.contains(query, true) || it.source.contains(query, true))
+        normalizedQuery.isNotBlank() && (
+            normalizeQuranSearch(it.title).contains(normalizedQuery) ||
+            normalizeQuranSearch(it.text).contains(normalizedQuery) ||
+            normalizeQuranSearch(it.source).contains(normalizedQuery)
+        )
+    }
+    val quranResults = remember(normalizedQuery, quranVerses) {
+        if (normalizedQuery.isBlank()) emptyList()
+        else quranVerses.filter { normalizeQuranSearch(it.text).contains(normalizedQuery) }.take(100)
     }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("ابحث في وِرد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+        item { Text("بحث شامل في وِرد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
         item {
             OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text("اكتب كلمة أو جزءاً من النص") }, singleLine = true,
+                label = { Text("ابحث في القرآن والأذكار والأدعية") }, singleLine = true,
                 trailingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) })
         }
-        if (query.isNotBlank() && results.isEmpty()) item { Text("لا توجد نتائج مطابقة.", color = muted) }
-        items(results) { EntryCard(it, card, fg, muted, prefs) }
+        if (normalizedQuery.isNotBlank()) {
+            item { Text("القرآن الكريم • ${quranResults.size}${if (quranResults.size == 100) "+" else ""}", color = Gold, fontWeight = FontWeight.Bold) }
+            if (quranLoadError) item { Text("تعذّر تحميل نص المصحف للبحث. افتح صفحة المصحف للتحقق من المصدر.", color = muted) }
+            if (quranResults.isEmpty() && !quranLoadError) item { Text("لا توجد آيات مطابقة.", color = muted) }
+            items(quranResults, key = { "global-quran-${it.surah}-${it.ayah}" }) { verse ->
+                Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("القرآن • سورة ${verse.surah} • الآية ${verse.ayah}", color = Gold, fontWeight = FontWeight.Bold)
+                    Text(verse.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp)
+                }
+            }
+            item { Text("الأذكار والأدعية والبطاقات • ${results.size}", color = Gold, fontWeight = FontWeight.Bold) }
+            if (results.isEmpty()) item { Text("لا توجد نتائج في هذا القسم.", color = muted) }
+            items(results) { EntryCard(it, card, fg, muted, prefs) }
+        } else {
+            item { Text("اكتب كلمة للبحث في كامل نص القرآن والمحتوى المتاح داخل التطبيق.", color = muted) }
+        }
     }
 }
 
@@ -941,6 +1091,7 @@ private fun normalizeQuranSearch(value: String): String =
 ) {
     var refresh by remember { mutableIntStateOf(0) }
     val key = e.title + "\u001f" + e.text + "\u001f" + e.source
+    var dhikrCount by remember(key) { mutableIntStateOf(prefs?.getInt("adhkar_count_" + key.hashCode(), 0) ?: 0) }
     val saved = remember(refresh) { prefs?.getStringSet("favorites", emptySet())?.contains(key) == true }
     Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -955,6 +1106,18 @@ private fun normalizeQuranSearch(value: String): String =
         }
         Text(e.text, color = fg, fontSize = 19.sp, lineHeight = 33.sp, textAlign = TextAlign.Start)
         Text(e.source, color = muted, fontSize = 11.sp, lineHeight = 17.sp)
+        if (e.repeatCount > 1) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("العدد: $dhikrCount / ${e.repeatCount}", color = fg, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { dhikrCount = 0; prefs?.edit()?.putInt("adhkar_count_" + key.hashCode(), 0)?.apply() }) { Text("تصفير") }
+                    Button(onClick = {
+                        dhikrCount = (dhikrCount + 1).coerceAtMost(e.repeatCount)
+                        prefs?.edit()?.putInt("adhkar_count_" + key.hashCode(), dhikrCount)?.apply()
+                    }) { Text(if (dhikrCount >= e.repeatCount) "مكتمل" else "تسبيح") }
+                }
+            }
+        }
     }
 }
 @Composable private fun ActionRow(title: String, desc: String, card: Color, fg: Color, muted: Color, click: () -> Unit) {
@@ -971,7 +1134,7 @@ object PrayerTimes {
     private const val LON = 32.5599
     fun today() = forDate(LocalDate.now(PRAYER_ZONE))
     fun forDate(date: LocalDate, offsets: Map<String, Int> = emptyMap()): List<Pair<String, String>> {
-        val g = 2.0 * Math.PI / 365.0 * (date.dayOfYear - 1)
+        val g = 2.0 * Math.PI / date.lengthOfYear().toDouble() * (date.dayOfYear - 1)
         val eq = 229.18 * (0.000075 + 0.001868*cos(g) - 0.032077*sin(g) - 0.014615*cos(2*g) - 0.040849*sin(2*g))
         val dec = 0.006918 - 0.399912*cos(g) + 0.070257*sin(g) - 0.006758*cos(2*g) + 0.000907*sin(2*g) - 0.002697*cos(3*g) + 0.00148*sin(3*g)
         val lat = Math.toRadians(LAT)

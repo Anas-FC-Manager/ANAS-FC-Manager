@@ -10,7 +10,7 @@
         android:label="أنس | وِرد"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/AnasWirdTheme">
         <receiver android:name=".PrayerNotificationReceiver" android:exported="false" />
         <receiver android:name=".DhikrReminderReceiver" android:exported="false" />
         <receiver android:name=".ClockChangeReceiver" android:enabled="true" android:exported="false">

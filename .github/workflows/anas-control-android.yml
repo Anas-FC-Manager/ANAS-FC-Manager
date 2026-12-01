@@ -2,10 +2,12 @@ name: ANAS Wird Android
 
 on:
   push:
+    branches: [main]
     paths:
       - "ANAS-Control/**"
       - ".github/workflows/anas-control-android.yml"
   pull_request:
+    branches: [main]
     paths:
       - "ANAS-Control/**"
       - ".github/workflows/anas-control-android.yml"
@@ -48,6 +50,7 @@ jobs:
           mkdir -p app/src/main/assets
           curl -fL --retry 3 "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt&agree=true" -o app/src/main/assets/quran-uthmani.txt
           echo "ac0724796cbbda0f4801470fbbd11d0f3c5802067bae0493466d0128b0c667af  app/src/main/assets/quran-uthmani.txt" | sha256sum --check -
+          test "$(wc -c < app/src/main/assets/quran-uthmani.txt)" -eq 1334737
           python3 - <<'PY'
           from pathlib import Path
           lines = [line for line in Path("app/src/main/assets/quran-uthmani.txt").read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
@@ -65,6 +68,12 @@ jobs:
       - name: Build verification APK
         working-directory: ANAS-Control
         run: gradle --no-daemon assembleDebug
+      - name: Verify APK signature and package metadata
+        run: |
+          APK="ANAS-Control/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.anas.wird' versionCode='3' versionName='0.3.0'"
+          sha256sum "$APK"
       - name: Upload verification APK
         uses: actions/upload-artifact@v4
         with:
@@ -75,6 +84,7 @@ jobs:
 
   build-signed-release:
     name: Build fixed-signature release APK
+    needs: build-debug
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -118,12 +128,20 @@ jobs:
           mkdir -p app/src/main/assets
           curl -fL --retry 3 "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt&agree=true" -o app/src/main/assets/quran-uthmani.txt
           echo "ac0724796cbbda0f4801470fbbd11d0f3c5802067bae0493466d0128b0c667af  app/src/main/assets/quran-uthmani.txt" | sha256sum --check -
+          test "$(wc -c < app/src/main/assets/quran-uthmani.txt)" -eq 1334737
           python3 - <<'PY'
           from pathlib import Path
           lines = [line for line in Path("app/src/main/assets/quran-uthmani.txt").read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
           assert len(lines) == 6236, f"Expected 6236 ayahs, got {len(lines)}"
           PY
           curl -fL --retry 3 "https://tanzil.net/res/text/metadata/quran-data.xml" -o app/src/main/assets/quran-data.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("app/src/main/assets/quran-data.xml").getroot()
+          suras = root.find("suras")
+          assert suras is not None and len(suras.findall("sura")) == 114
+          print("Verified Quran metadata: 114 surahs")
+          PY
       - name: Decode permanent signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANAS_WIRD_KEYSTORE_BASE64 }}

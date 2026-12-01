@@ -9,7 +9,9 @@ The Quran reader bundles the Uthmani text from the Tanzil Project.
 - License terms: https://tanzil.net/docs/Text_License
 - Metadata: https://tanzil.net/res/text/metadata/quran-data.xml
 
-The Tanzil text is copied verbatim. Do not edit, normalize, retype, remove diacritics, or otherwise alter the Quran text file. The app's search normalization is performed only in memory for matching; it never changes the displayed source text.
+The Tanzil text is copied verbatim. Do not edit, normalize, retype, remove diacritics, or otherwise alter the Quran text file. The app's search normalization is performed only in memory for matching; it never changes the stored source text.
+
+Tanzil encodes the basmala at the beginning of the first-ayah line for surahs 2 through 114 except At-Tawbah, without adding a separate ayah line. At display time only, the app separates the first four basmala words onto their own line and displays the remainder as the first ayah. The bundled source file remains byte-for-byte unchanged. Surah 1 keeps its basmala as ayah 1, and Surah 9 has no opening basmala. See Tanzil's note on Bismillah: https://tanzil.net/docs/a_note_on_bismillah.
 
 The Android build downloads the publisher file into app/src/main/assets/quran-uthmani.txt and checks its SHA-256, byte count, and verse-line count before compiling. The expected SHA-256 pinned from a mirror that reports a fresh match against the publisher download on 2026-10-08 is:
 
