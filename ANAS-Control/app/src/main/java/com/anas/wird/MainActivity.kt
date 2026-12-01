@@ -1108,7 +1108,7 @@ object PrayerTimes {
     private const val LON = 32.5599
     fun today() = forDate(LocalDate.now(PRAYER_ZONE))
     fun forDate(date: LocalDate, offsets: Map<String, Int> = emptyMap()): List<Pair<String, String>> {
-        val g = 2.0 * Math.PI / 365.0 * (date.dayOfYear - 1)
+        val g = 2.0 * Math.PI / date.lengthOfYear().toDouble() * (date.dayOfYear - 1)
         val eq = 229.18 * (0.000075 + 0.001868*cos(g) - 0.032077*sin(g) - 0.014615*cos(2*g) - 0.040849*sin(2*g))
         val dec = 0.006918 - 0.399912*cos(g) + 0.070257*sin(g) - 0.006758*cos(2*g) + 0.000907*sin(2*g) - 0.002697*cos(3*g) + 0.00148*sin(3*g)
         val lat = Math.toRadians(LAT)
