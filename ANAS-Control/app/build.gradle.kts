@@ -4,6 +4,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val releaseStoreFile = System.getenv("ANAS_WIRD_KEYSTORE_FILE")
+val releaseStorePassword = System.getenv("ANAS_WIRD_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("ANAS_WIRD_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("ANAS_WIRD_KEY_PASSWORD")
+
 android {
     namespace = "com.anas.wird"
     compileSdk = 35
@@ -12,8 +17,24 @@ android {
         applicationId = "com.anas.wird"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (!releaseStoreFile.isNullOrBlank()) storeFile = file(releaseStoreFile)
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
     }
 
     buildFeatures { compose = true }
