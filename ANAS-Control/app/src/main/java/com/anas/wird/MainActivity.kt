@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
                         when(page) {
                             "الرئيسية" -> HomePage(card, fg, muted, dark, prefs, { page = it })
                             "الأذكار" -> AdhkarPage(card, fg, muted, prefs)
+                            "الدعاء" -> DuaPage(card, fg, muted, prefs)
                             "التسبيح" -> Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
                                 Text("عداد التسبيح", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 var expanded by remember { mutableStateOf(false) }
@@ -208,6 +209,36 @@ private val extraDuas = listOf(
     Entry("دعاء دخول الخلاء", "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ", "صحيح البخاري 142، وصحيح مسلم 375"),
     Entry("دعاء الخروج من الخلاء", "غُفْرَانَكَ", "سنن أبي داود 30"),
     Entry("دعاء السفر", "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ ۝ وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ", "سورة الزخرف: 13-14")
+
+    Entry("دعاء القبول", "رَبَّنَا تَقَبَّلْ مِنَّآ إِنَّكَ أَنتَ ٱلسَّمِيعُ ٱلْعَلِيمُ", "سورة البقرة: 127"),
+    Entry("دعاء الإسلام والتوبة", "رَبَّنَا وَٱجْعَلْنَا مُسْلِمَيْنِ لَكَ وَمِن ذُرِّيَّتِنَآ أُمَّةً مُّسْلِمَةً لَّكَ وَأَرِنَا مَنَاسِكَنَا وَتُبْ عَلَيْنَآ إِنَّكَ أَنتَ ٱلتَّوَّابُ ٱلرَّحِيمُ", "سورة البقرة: 128"),
+    Entry("دعاء المغفرة والوقاية", "رَبَّنَآ إِنَّنَآ ءَامَنَّا فَٱغْفِرْ لَنَا ذُنُوبَنَا وَقِنَا عَذَابَ ٱلنَّارِ", "سورة آل عمران: 16"),
+    Entry("دعاء الشهادة", "رَبَّنَآ ءَامَنَّا بِمَآ أَنزَلْتَ وَٱتَّبَعْنَا ٱلرَّسُولَ فَٱكْتُبْنَا مَعَ ٱلشَّٰهِدِينَ", "سورة آل عمران: 53"),
+    Entry("دعاء المغفرة والثبات", "رَبَّنَا ٱغْفِرْ لَنَا ذُنُوبَنَا وَإِسْرَافَنَا فِىٓ أَمْرِنَا وَثَبِّتْ أَقْدَامَنَا وَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ", "سورة آل عمران: 147"),
+    Entry("دعاء الوفاة مع الأبرار", "رَّبَّنَآ إِنَّنَا سَمِعْنَا مُنَادِيًا يُنَادِى لِلْإِيمَٰنِ أَنْ ءَامِنُوا۟ بِرَبِّكُمْ فَـَٔامَنَّا رَبَّنَا فَٱغْفِرْ لَنَا ذُنُوبَنَا وَكَفِّرْ عَنَّا سَيِّـَٔاتِنَا وَتَوَفَّنَا مَعَ ٱلْأَبْرَارِ", "سورة آل عمران: 193"),
+    Entry("دعاء الوفاء بالوعد", "رَبَّنَا وَءَاتِنَا مَا وَعَدتَّنَا عَلَىٰ رُسُلِكَ وَلَا تُخْزِنَا يَوْمَ ٱلْقِيَٰمَةِ إِنَّكَ لَا تُخْلِفُ ٱلْمِيعَادَ", "سورة آل عمران: 194"),
+    Entry("دعاء النجاة من الظالمين", "رَبَّنَا لَا تَجْعَلْنَا مَعَ ٱلْقَوْمِ ٱلظَّٰلِمِينَ", "سورة الأعراف: 47"),
+    Entry("دعاء الفصل بالحق", "رَبَّنَا ٱفْتَحْ بَيْنَنَا وَبَيْنَ قَوْمِنَا بِٱلْحَقِّ وَأَنتَ خَيْرُ ٱلْفَٰتِحِينَ", "سورة الأعراف: 89"),
+    Entry("دعاء الصبر وحسن الخاتمة", "رَبَّنَآ أَفْرِغْ عَلَيْنَا صَبْرًا وَتَوَفَّنَا مُسْلِمِينَ", "سورة الأعراف: 126"),
+    Entry("دعاء المغفرة والرحمة", "رَبِّ ٱغْفِرْ لِى وَلِأَخِى وَأَدْخِلْنَا فِى رَحْمَتِكَ وَأَنتَ أَرْحَمُ ٱلرَّٰحِمِينَ", "سورة الأعراف: 151"),
+    Entry("دعاء التوكل والنجاة", "رَبَّنَا عَلَيْكَ تَوَكَّلْنَا وَإِلَيْكَ أَنَبْنَا وَإِلَيْكَ ٱلْمَصِيرُ ۝ رَبَّنَا لَا تَجْعَلْنَا فِتْنَةً لِّلَّذِينَ كَفَرُوا۟ وَٱغْفِرْ لَنَا رَبَّنَآ إِنَّكَ أَنتَ ٱلْعَزِيزُ ٱلْحَكِيمُ", "سورة الممتحنة: 4-5"),
+    Entry("دعاء الوفاة على الإسلام", "رَبِّ قَدْ ءَاتَيْتَنِى مِنَ ٱلْمُلْكِ وَعَلَّمْتَنِى مِن تَأْوِيلِ ٱلْأَحَادِيثِ فَاطِرَ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ أَنتَ وَلِىِّۦ فِى ٱلدُّنْيَا وَٱلْـَٔاخِرَةِ تَوَفَّنِى مُسْلِمًا وَأَلْحِقْنِى بِٱلصَّٰلِحِينَ", "سورة يوسف: 101"),
+    Entry("دعاء أمن البلد", "رَبِّ ٱجْعَلْ هَٰذَا ٱلْبَلَدَ ءَامِنًا وَٱجْنُبْنِى وَبَنِىَّ أَن نَّعْبُدَ ٱلْأَصْنَامَ", "سورة إبراهيم: 35"),
+    Entry("دعاء إقامة الصلاة", "رَبِّ ٱجْعَلْنِى مُقِيمَ ٱلصَّلَوٰةِ وَمِن ذُرِّيَّتِى رَبَّنَا وَتَقَبَّلْ دُعَآءِ", "سورة إبراهيم: 40"),
+    Entry("دعاء رحمة الوالدين", "رَّبِّ ٱرْحَمْهُمَا كَمَا رَبَّيَانِى صَغِيرًا", "سورة الإسراء: 24"),
+    Entry("دعاء الدخول والخروج بالصدق", "رَّبِّ أَدْخِلْنِى مُدْخَلَ صِدْقٍ وَأَخْرِجْنِى مُخْرَجَ صِدْقٍ وَٱجْعَل لِّى مِن لَّدُنكَ سُلْطَٰنًا نَّصِيرًا", "سورة الإسراء: 80"),
+    Entry("دعاء الرشد", "رَبَّنَآ ءَاتِنَا مِن لَّدُنكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا", "سورة الكهف: 10"),
+    Entry("دعاء الاستعاذة", "رَّبِّ أَعُوذُ بِكَ مِنْ هَمَزَٰتِ ٱلشَّيَٰطِينِ ۝ وَأَعُوذُ بِكَ رَبِّ أَن يَحْضُرُونِ", "سورة المؤمنون: 97-98"),
+    Entry("دعاء المغفرة والرحمة", "رَبَّنَآ ءَامَنَّا فَٱغْفِرْ لَنَا وَٱرْحَمْنَا وَأَنتَ خَيْرُ ٱلرَّٰحِمِينَ", "سورة المؤمنون: 109"),
+    Entry("دعاء المغفرة والرحمة", "رَّبِّ ٱغْفِرْ وَٱرْحَمْ وَأَنتَ خَيْرُ ٱلرَّٰحِمِينَ", "سورة المؤمنون: 118"),
+    Entry("دعاء الوقاية من النار", "رَبَّنَا ٱصْرِفْ عَنَّا عَذَابَ جَهَنَّمَ إِنَّ عَذَابَهَا كَانَ غَرَامًا", "سورة الفرقان: 65"),
+    Entry("دعاء طلب الخير", "رَبِّ إِنِّى لِمَآ أَنزَلْتَ إِلَىَّ مِنْ خَيْرٍ فَقِيرٌ", "سورة القصص: 24"),
+    Entry("دعاء الحكمة والصلاح", "رَبِّ هَبْ لِى حُكْمًا وَأَلْحِقْنِى بِٱلصَّٰلِحِينَ ۝ وَٱجْعَل لِّى لِسَانَ صِدْقٍ فِى ٱلْـَٔاخِرِينَ ۝ وَٱجْعَلْنِى مِن وَرَثَةِ جَنَّةِ ٱلنَّعِيمِ", "سورة الشعراء: 83-85"),
+    Entry("دعاء الشكر والعمل الصالح", "رَبِّ أَوْزِعْنِىٓ أَنْ أَشْكُرَ نِعْمَتَكَ ٱلَّتِىٓ أَنْعَمْتَ عَلَىَّ وَعَلَىٰ وَٰلِدَىَّ وَأَنْ أَعْمَلَ صَٰلِحًا تَرْضَىٰهُ وَأَدْخِلْنِى بِرَحْمَتِكَ فِى عِبَادِكَ ٱلصَّٰلِحِينَ", "سورة النمل: 19"),
+    Entry("دعاء الذرية الصالحة", "رَبِّ هَبْ لِى مِنَ ٱلصَّٰلِحِينَ", "سورة الصافات: 100"),
+    Entry("دعاء المغفرة للمؤمنين", "رَبَّنَا ٱغْفِرْ لَنَا وَلِإِخْوَٰنِنَا ٱلَّذِينَ سَبَقُونَا بِٱلْإِيمَٰنِ وَلَا تَجْعَلْ فِى قُلُوبِنَا غِلًّا لِّلَّذِينَ ءَامَنُوا۟ رَبَّنَآ إِنَّكَ رَءُوفٌ رَّحِيمٌ", "سورة الحشر: 10"),
+    Entry("دعاء إتمام النور", "رَبَّنَآ أَتْمِمْ لَنَا نُورَنَا وَٱغْفِرْ لَنَآ إِنَّكَ عَلَىٰ كُلِّ شَىْءٍ قَدِيرٌ", "سورة التحريم: 8")
+
 )
 private val extraDailyAdhkar = listOf(
     Entry("كفارة المجلس", "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ", "سنن أبي داود 4859، وجامع الترمذي 3433"),
@@ -404,6 +435,51 @@ private val adhkar = listOf(
         item { Text("النصوص مرفقة بمراجعها المتاحة. قد تختلف ألفاظ بعض الروايات باختلاف الطرق.", color = muted, fontSize = 11.sp, lineHeight = 17.sp) }
     }
 }
+
+@Composable private fun DuaPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
+    var category by remember { mutableStateOf("الكل") }
+    var query by remember { mutableStateOf("") }
+    val allDuas = remember { (duas + extraDuas).distinctBy { it.title + it.text + it.source } }
+    val normalized = remember(query) { normalizeQuranSearch(query) }
+    val filtered = allDuas.filter { entry ->
+        val categoryMatch = when (category) {
+            "من القرآن" -> entry.source.contains("سورة")
+            "من السنة" -> entry.source.contains("صحيح") || entry.source.contains("سنن") || entry.source.contains("جامع")
+            else -> true
+        }
+        categoryMatch && (normalized.isBlank() || normalizeQuranSearch(entry.title + " " + entry.text + " " + entry.source).contains(normalized))
+    }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(if (fg == Color.White || fg == Color(0xFFF5F0E5)) Color(0xFF0D6B50) else Color(0xFFF3EBDD), RoundedCornerShape(22.dp))
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("مكتبة الدعاء", color = if (fg == Color.White || fg == Color(0xFFF5F0E5)) Color(0xFFF3EBDD) else Color(0xFF101713), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(allDuas.size.toString() + " دعاءً مختاراً • من القرآن الكريم والسنة", color = if (fg == Color.White || fg == Color(0xFFF5F0E5)) Color(0xFFE5D8B9) else Color(0xFF52665C), fontSize = 12.sp)
+                Text("ابحث عن الدعاء، وافتح مصدره، واحفظ ما تريد الرجوع إليه.", color = if (fg == Color.White || fg == Color(0xFFF5F0E5)) Color(0xFFE5D8B9) else Color(0xFF52665C), fontSize = 11.sp)
+            }
+        }
+        item {
+            OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("ابحث في الأدعية") }, trailingIcon = { Icon(Icons.Rounded.Search, contentDescription = "بحث") })
+        }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf("الكل", "من القرآن", "من السنة")) { option ->
+                    FilterChip(selected = category == option, onClick = { category = option }, label = { Text(option) })
+                }
+            }
+        }
+        item { Text("عرض " + filtered.size + " من " + allDuas.size, color = Gold, fontWeight = FontWeight.SemiBold, fontSize = 12.sp) }
+        if (filtered.isEmpty()) item { Text("لا توجد أدعية مطابقة. جرّب كلمة أخرى.", color = muted) }
+        items(filtered, key = { it.title + it.text + it.source }) { EntryCard(it, card, fg, muted, prefs) }
+        item { Text("الأدعية القرآنية من نص المصحف المضمّن. تُعرض المراجع بجانب كل نص، ولا تُنسب الأدعية النبوية إلا إلى مصدرها المذكور.", color = muted, fontSize = 11.sp, lineHeight = 17.sp) }
+    }
+}
+
 @Composable private fun PrayerPage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     val context = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -491,7 +567,7 @@ private val adhkar = listOf(
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(22.dp)).padding(18.dp)) {
-                Text("مركز أدوات وِرد+", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("مركز أدوات وِرد", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text("كل أدواتك التعبدية في مكان واحد، مع حفظ بياناتك محلياً.", color = muted, fontSize = 12.sp)
             }
         }
@@ -501,6 +577,7 @@ private val adhkar = listOf(
         item { ActionRow("دفتر التدبر", "احفظ الفوائد والخواطر والملاحظات", card, fg, muted) { open("دفتر التدبر") } }
         item { Text("الذكر والعبادة", color = Gold, fontWeight = FontWeight.Bold) }
         item { ActionRow("مكتبة الأذكار والأدعية", "أبواب متعددة، بحث، عدادات ومفضلة", card, fg, muted) { open("الأذكار") } }
+        item { ActionRow("مكتبة الأدعية", "أدعية قرآنية ونبوية مع البحث والمفضلة", card, fg, muted) { open("الدعاء") } }
         item { ActionRow("أحاديث نبوية مختارة", "أحاديث قصيرة مع التخريج والمصدر", card, fg, muted) { prefs.edit().putString("adhkar_category", "أحاديث نبوية").apply(); open("الأذكار") } }
         item { ActionRow("عداد التسبيح", "اختيار الذكر والأهداف وحفظ العدد", card, fg, muted) { open("التسبيح") } }
         item { ActionRow("رحلتي مع الوِرد", "أهداف يومية وتحديات وتقويم إنجاز", card, fg, muted) { open("رحلتي") } }
