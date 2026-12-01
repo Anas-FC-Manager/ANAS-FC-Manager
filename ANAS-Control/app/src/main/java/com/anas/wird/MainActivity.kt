@@ -250,18 +250,12 @@ private val adhkar = listOf(
         if (showQuickActions) item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("وصول سريع", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionRow("المصحف", "604 صفحة", card, fg, muted) { open("المصحف") }
-                    ActionRow("الأذكار", "أذكار وأدعية", card, fg, muted) { open("الأذكار") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionRow("التسبيح", "عداد وأهداف", card, fg, muted) { open("التسبيح") }
-                    ActionRow("القبلة", "اتجاه القبلة", card, fg, muted) { open("القبلة") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionRow("رحلتي", "متابعة الورد", card, fg, muted) { open("رحلتي") }
-                    ActionRow("البحث", "بحث شامل", card, fg, muted) { open("البحث") }
-                }
+                ActionRow("المصحف الشريف", "604 صفحة • حفظ موضع القراءة", card, fg, muted) { open("المصحف") }
+                ActionRow("مكتبة الأذكار", "أذكار وأدعية مصنفة وقابلة للبحث", card, fg, muted) { open("الأذكار") }
+                ActionRow("عداد التسبيح", "عداد وأهداف محفوظة", card, fg, muted) { open("التسبيح") }
+                ActionRow("اتجاه القبلة", "اتجاه محسوب من موقعك أو مدينتك", card, fg, muted) { open("القبلة") }
+                ActionRow("رحلتي مع الوِرد", "متابعة الأهداف والاستمرارية", card, fg, muted) { open("رحلتي") }
+                ActionRow("البحث الشامل", "في القرآن والأذكار والأدعية", card, fg, muted) { open("البحث") }
             }
         }
         if (showVerse) item {
