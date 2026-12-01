@@ -8,6 +8,7 @@ import android.content.Intent
 import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 class PrayerWidgetProvider : AppWidgetProvider() {
@@ -20,13 +21,14 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences("wird_local", Context.MODE_PRIVATE)
             val today = LocalDate.now(PRAYER_ZONE)
             val now = LocalTime.now(PRAYER_ZONE)
+            val nowDateTime = LocalDateTime.now(PRAYER_ZONE)
             val prayers = PrayerTimes.forDate(today, prayerOffsets(prefs))
             val next = prayers.firstOrNull { LocalTime.parse(it.second).isAfter(now) }
                 ?: PrayerTimes.forDate(today.plusDays(1), prayerOffsets(prefs)).first()
             val name = next.first
             val time = LocalTime.parse(next.second)
             val date = if (prayers.any { it.first == name && it.second == next.second && LocalTime.parse(it.second).isAfter(now) }) today else today.plusDays(1)
-            val remaining = java.time.Duration.between(now, date.atTime(time)).toMinutes().coerceAtLeast(0)
+            val remaining = java.time.Duration.between(nowDateTime, date.atTime(time)).toMinutes().coerceAtLeast(0)
             val hours = remaining / 60
             val minutes = remaining % 60
 
