@@ -210,44 +210,103 @@ private val adhkar = listOf(
 )
 
 @Composable private fun HomePage(card: Color, fg: Color, muted: Color, dark: Boolean, prefs: android.content.SharedPreferences, open: (String) -> Unit) {
-    val d = LocalDate.now(PRAYER_ZONE)
-    val v = verses[d.dayOfYear % verses.size]
-    val dua = duas[d.dayOfYear % duas.size]
+    val today = LocalDate.now(PRAYER_ZONE)
+    val verse = verses[today.dayOfYear % verses.size]
+    val dailyDua = (duas + extraDuas)[today.dayOfYear % (duas + extraDuas).size]
+    val dayKey = today.toString()
+    val target = prefs.getInt("daily_target", 1).coerceAtLeast(1)
+    val progress = prefs.getInt("journey_progress_" + dayKey, 0)
+    val done = prefs.getBoolean("journey_done_" + dayKey, false)
     var customize by remember { mutableStateOf(false) }
     var showVerse by remember { mutableStateOf(prefs.getBoolean("home_verse", true)) }
     var showDua by remember { mutableStateOf(prefs.getBoolean("home_dua", true)) }
-    var showTafsir by remember { mutableStateOf(prefs.getBoolean("home_tafsir", true)) }
     var showPrayerTable by remember { mutableStateOf(prefs.getBoolean("home_prayer_table", true)) }
     var showQuickActions by remember { mutableStateOf(prefs.getBoolean("home_quick_actions", true)) }
-    LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        item { Row(verticalAlignment = Alignment.CenterVertically) { Text("محتوى شاشتك", color = fg, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); TextButton(onClick = { customize = true }) { Text("تخصيص") } } }
-        item { Column(Modifier.fillMaxWidth().background(if (dark) Panel else Color(0xFFE9E1CF), RoundedCornerShape(24.dp)).padding(20.dp)) { Text(d.format(DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("ar"))), color = muted); Spacer(Modifier.height(13.dp)); Text("وَاذْكُرْ رَبَّكَ كَثِيرًا", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold); Text("مقتطف من سورة آل عمران: 41", color = muted, fontSize = 11.sp); Text("ابدأ يومك بذكر الله", color = muted) } }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        item {
+            Column(Modifier.fillMaxWidth().background(if (dark) Color(0xFF29271F) else Color(0xFFECE4D2), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(today.format(DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", Locale("ar"))), color = muted, fontSize = 12.sp)
+                Text("أنس | وِرد+", color = fg, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                Text("مساحتك اليومية للقرآن والذكر والعبادة", color = muted, fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AssistChip(onClick = { open("المصحف") }, label = { Text("متابعة القرآن") }, leadingIcon = { Icon(Icons.Rounded.MenuBook, null) })
+                    AssistChip(onClick = { open("الأذكار") }, label = { Text("مكتبة الأذكار") }, leadingIcon = { Icon(Icons.Rounded.Spa, null) })
+                }
+            }
+        }
         item { NextPrayerCard(card, fg, muted, prefs) }
-        if (showVerse) item { EntryCard(v, card, fg, muted) }
-        if (showDua) item { EntryCard(dua, card, fg, muted) }
-        if (showTafsir) item { EntryCard(Entry("تفسير مختصر", "وَبَشِّرِ الصَّابِرِينَ", "مقتطف من سورة البقرة: 155 • البشارة للصابرين على أقدار الله، مع الاستعانة بالصبر والصلاة. تفسير السعدي، تفسير الآية."), card, fg, muted) }
-        if (showPrayerTable) item { Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) { Text("مواقيت الصلاة • الخرطوم", color = fg, fontWeight = FontWeight.Bold); PrayerTimes.forDate(d, prayerOffsets(prefs)).forEach { Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = muted); Text(it.second, color = fg, fontWeight = FontWeight.SemiBold) } }; TextButton(onClick = { open("الصلاة") }) { Text("الجدول الأسبوعي") } } }
-        if (showQuickActions) item { ActionRow("الأذكار والأحاديث", "نصوص مع مصادرها", card, fg, muted) { open("الأذكار") } }
-        if (showQuickActions) item { ActionRow("عداد التسبيح", "عداد محلي يحفظ العدد", card, fg, muted) { open("التسبيح") } }
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("وِردك اليوم", color = fg, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(if (done) "مكتمل" else "متابعة", color = Gold, fontSize = 12.sp)
+                }
+                Text(progress.toString() + " / " + target, color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                LinearProgressIndicator(progress = { (progress.toFloat() / target).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Gold)
+                Text("سجّل تقدمك في صفحة رحلتي مع الوِرد", color = muted, fontSize = 11.sp)
+                TextButton(onClick = { open("رحلتي") }) { Text("فتح متابعة الإنجاز") }
+            }
+        }
+        if (showQuickActions) item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("وصول سريع", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionRow("المصحف", "604 صفحة", card, fg, muted) { open("المصحف") }
+                    ActionRow("الأذكار", "أذكار وأدعية", card, fg, muted) { open("الأذكار") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionRow("التسبيح", "عداد وأهداف", card, fg, muted) { open("التسبيح") }
+                    ActionRow("القبلة", "اتجاه القبلة", card, fg, muted) { open("القبلة") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionRow("رحلتي", "متابعة الورد", card, fg, muted) { open("رحلتي") }
+                    ActionRow("البحث", "بحث شامل", card, fg, muted) { open("البحث") }
+                }
+            }
+        }
+        if (showVerse) item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("آية اليوم", color = Gold, fontWeight = FontWeight.Bold)
+                Text(verse.text, color = fg, fontSize = 22.sp, lineHeight = 39.sp, textAlign = TextAlign.Center)
+                Text(verse.source, color = muted, fontSize = 11.sp)
+                TextButton(onClick = { open("المصحف") }) { Text("افتح المصحف") }
+            }
+        }
+        if (showDua) item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("دعاء اليوم", color = Gold, fontWeight = FontWeight.Bold)
+                Text(dailyDua.text, color = fg, fontSize = 20.sp, lineHeight = 36.sp, textAlign = TextAlign.Center)
+                Text(dailyDua.source, color = muted, fontSize = 11.sp)
+                IconButton(onClick = { val set = prefs.getStringSet("favorites", emptySet())?.toMutableSet() ?: mutableSetOf(); set.add(dailyDua.title + "\u001f" + dailyDua.text + "\u001f" + dailyDua.source); prefs.edit().putStringSet("favorites", set).apply() }) { Icon(Icons.Rounded.BookmarkAdd, "حفظ الدعاء", tint = Gold) }
+            }
+        }
+        if (showPrayerTable) item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(16.dp)) {
+                Text("مواقيت الصلاة • " + (prefs.getString("location_label", "الخرطوم") ?: "الخرطوم"), color = fg, fontWeight = FontWeight.Bold)
+                PrayerTimes.forDate(today, prayerOffsets(prefs)).forEach { prayer -> Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(prayer.first, color = muted); Text(prayer.second, color = fg, fontWeight = FontWeight.SemiBold) } }
+                TextButton(onClick = { open("الصلاة") }) { Text("تفاصيل المواقيت") }
+            }
+        }
+        item { Row(verticalAlignment = Alignment.CenterVertically) { Text("تخصيص الرئيسية", color = muted, modifier = Modifier.weight(1f)); TextButton(onClick = { customize = true }) { Text("تخصيص") } } }
     }
     if (customize) AlertDialog(onDismissRequest = { customize = false }, title = { Text("تخصيص الشاشة الرئيسية") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            listOf("آية اليوم" to showVerse, "دعاء اليوم" to showDua, "التفسير المختصر" to showTafsir, "جدول الصلاة" to showPrayerTable, "الاختصارات" to showQuickActions).forEach { (label, checked) ->
-                Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = checked, onCheckedChange = { value ->
-                    when(label) {
-                        "آية اليوم" -> { showVerse = value; prefs.edit().putBoolean("home_verse", value).apply() }
-                        "دعاء اليوم" -> { showDua = value; prefs.edit().putBoolean("home_dua", value).apply() }
-                        "التفسير المختصر" -> { showTafsir = value; prefs.edit().putBoolean("home_tafsir", value).apply() }
-                        "جدول الصلاة" -> { showPrayerTable = value; prefs.edit().putBoolean("home_prayer_table", value).apply() }
-                        else -> { showQuickActions = value; prefs.edit().putBoolean("home_quick_actions", value).apply() }
-                    }
-                }); Text(label, color = fg) }
+            listOf("آية اليوم" to showVerse, "دعاء اليوم" to showDua, "مواقيت الصلاة" to showPrayerTable, "الوصول السريع" to showQuickActions).forEach { (label, checked) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = checked, onCheckedChange = { value ->
+                        when(label) {
+                            "آية اليوم" -> { showVerse = value; prefs.edit().putBoolean("home_verse", value).apply() }
+                            "دعاء اليوم" -> { showDua = value; prefs.edit().putBoolean("home_dua", value).apply() }
+                            "مواقيت الصلاة" -> { showPrayerTable = value; prefs.edit().putBoolean("home_prayer_table", value).apply() }
+                            else -> { showQuickActions = value; prefs.edit().putBoolean("home_quick_actions", value).apply() }
+                        }
+                    })
+                    Text(label, color = fg)
+                }
             }
         }
     }, confirmButton = { TextButton(onClick = { customize = false }) { Text("تم") } })
-
 }
-
 
 @Composable private fun NextPrayerCard(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences) {
     var now by remember { mutableStateOf(java.time.LocalTime.now(PRAYER_ZONE)) }
@@ -398,19 +457,30 @@ private val adhkar = listOf(
 }
 
 @Composable private fun MorePage(card: Color, fg: Color, muted: Color, prefs: android.content.SharedPreferences, open: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        ActionRow("المصحف الشريف", "القرآن الكريم كاملاً بالرسم العثماني، مع البحث والحفظ", card, fg, muted) { open("المصحف") }
-        ActionRow("المفضلة", "الأذكار والآيات التي حفظتها", card, fg, muted) { open("المفضلة") }
-        ActionRow("البحث", "ابحث في الأذكار والآيات والأدعية", card, fg, muted) { open("البحث") }
-        ActionRow("رحلتي مع الوِرد", "أهداف يومية وتقويم للاستمرارية", card, fg, muted) { open("رحلتي") }
-        ActionRow("دفتر التدبر", "احفظ خواطرك وفوائدك محلياً", card, fg, muted) { open("دفتر التدبر") }
-        ActionRow("وضع التركيز", "واجهة هادئة لوردك الحالي", card, fg, muted) { open("وضع التركيز") }
-        ActionRow("اتجاه القبلة", "زاوية القبلة من الخرطوم", card, fg, muted) { open("القبلة") }
-        ActionRow("تنبيهات الصلاة", "إشعار عادي عند دخول وقت كل صلاة", card, fg, muted) { open("التنبيهات") }
-        ActionRow("الأذكار المختارة", "أذكار صحيحة مع المصدر والتخريج", card, fg, muted) { open("الأذكار") }
-        ActionRow("تذكير الذكر", "إشعار كل ساعتين من بعد الفجر حتى منتصف الليل", card, fg, muted) { open("تذكير الذكر") }
-        ActionRow("الخصوصية والأذونات", "بياناتك محلية ولا نطلب موقعك أو الإنترنت", card, fg, muted) { open("الخصوصية") }
+    LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(22.dp)).padding(18.dp)) {
+                Text("مركز أدوات وِرد+", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("كل أدواتك التعبدية في مكان واحد، مع حفظ بياناتك محلياً.", color = muted, fontSize = 12.sp)
+            }
+        }
+        item { Text("القرآن والتعلّم", color = Gold, fontWeight = FontWeight.Bold) }
+        item { ActionRow("المصحف الشريف", "604 صفحة، بحث، علامات حفظ ومتابعة القراءة", card, fg, muted) { open("المصحف") } }
+        item { ActionRow("البحث الشامل", "ابحث في القرآن والأذكار والأدعية", card, fg, muted) { open("البحث") } }
+        item { ActionRow("دفتر التدبر", "احفظ الفوائد والخواطر والملاحظات", card, fg, muted) { open("دفتر التدبر") } }
+        item { Text("الذكر والعبادة", color = Gold, fontWeight = FontWeight.Bold) }
+        item { ActionRow("مكتبة الأذكار والأدعية", "أبواب متعددة، بحث، عدادات ومفضلة", card, fg, muted) { open("الأذكار") } }
+        item { ActionRow("عداد التسبيح", "اختيار الذكر والأهداف وحفظ العدد", card, fg, muted) { open("التسبيح") } }
+        item { ActionRow("رحلتي مع الوِرد", "أهداف يومية وتحديات وتقويم إنجاز", card, fg, muted) { open("رحلتي") } }
+        item { ActionRow("وضع التركيز", "جلسة قراءة وذكر هادئة", card, fg, muted) { open("وضع التركيز") } }
+        item { Text("الصلاة والموقع", color = Gold, fontWeight = FontWeight.Bold) }
+        item { ActionRow("مواقيت الصلاة", "جدول أسبوعي، ضبط الدقائق واختيار المدينة", card, fg, muted) { open("الصلاة") } }
+        item { ActionRow("اتجاه القبلة", "اتجاه محسوب من موقعك أو مدينتك", card, fg, muted) { open("القبلة") } }
+        item { ActionRow("تنبيهات الصلاة", "إشعارات اختيارية لمواقيت الصلوات", card, fg, muted) { open("التنبيهات") } }
+        item { ActionRow("تذكير الذكر", "تنبيهات اختيارية تساعد على التذكّر", card, fg, muted) { open("تذكير الذكر") } }
+        item { Text("التخصيص والخصوصية", color = Gold, fontWeight = FontWeight.Bold) }
+        item { ActionRow("المفضلة", "كل ما حفظته من آيات وأذكار وأدعية", card, fg, muted) { open("المفضلة") } }
+        item { ActionRow("الخصوصية والأذونات", "إدارة البيانات والأذونات على هاتفك", card, fg, muted) { open("الخصوصية") } }
     }
 }
 
@@ -826,7 +896,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
     var expanded by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(prefs.getBoolean("focus_active", false)) }
     var selected by remember { mutableIntStateOf(prefs.getInt("focus_index", 0)) }
-    val entries = when (kind) { "أذكار الصباح والمساء" -> morningEvening; "أذكار بعد الصلاة" -> postPrayer; "أذكار النوم" -> sleepAdhkar; "أدعية" -> duas; "أذكار عامة" -> adhkar; else -> verses }
+    val entries = when (kind) { "أذكار الصباح والمساء" -> morningEvening; "أذكار بعد الصلاة" -> postPrayer; "أذكار النوم" -> sleepAdhkar; "أدعية" -> duas + extraDuas; "أذكار عامة" -> adhkar + extraDailyAdhkar; else -> verses }
     val entry = entries[selected.coerceIn(0, entries.lastIndex)]
     Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("وضع التركيز", color = fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
