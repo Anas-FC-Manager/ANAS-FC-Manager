@@ -606,7 +606,7 @@ private val adhkar = listOf(
         }
         Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("الأذونات", color = Gold, fontWeight = FontWeight.Bold)
-            Text("الموقع: لا يُطلب ولا يُرسل. الحساب الافتراضي للخرطوم.", color = fg)
+            Text("الموقع: إذن اختياري يُطلب فقط عند ضغطك على استخدام موقعي، وتُحفظ الإحداثيات محلياً دون إرسالها إلى خادم.", color = fg)
             Text("الإنترنت: غير مطلوب في بيان التطبيق.", color = fg)
             Text("الإشعارات: " + if (notificationGranted) "مسموح بها حالياً أو غير مطلوبة على إصدارك." else "غير مسموح بها حالياً.", color = fg)
             Text("المستشعر: يُقرأ محلياً عند فتح صفحة القبلة فقط.", color = fg)
