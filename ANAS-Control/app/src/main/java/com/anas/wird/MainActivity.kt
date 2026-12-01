@@ -738,7 +738,7 @@ private fun allSavedEntries(): List<Entry> = (morningEvening + postPrayer + slee
 private fun normalizeQuranSearch(value: String): String =
     java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFC)
         .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
-        .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+        .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ٱ', 'ا')
         .replace('ى', 'ي').replace('ؤ', 'و').replace('ئ', 'ي')
         .trim()
 
