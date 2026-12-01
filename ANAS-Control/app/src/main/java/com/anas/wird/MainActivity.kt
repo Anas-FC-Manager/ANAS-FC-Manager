@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
                             "رحلتي" -> JourneyPage(card, fg, muted, prefs)
                             "دفتر التدبر" -> ReflectionPage(card, fg, muted, prefs)
                             "وضع التركيز" -> FocusPage(card, fg, muted, prefs)
+                            "الخصوصية" -> PrivacyPage(card, fg, muted)
                             else -> MorePage(card, fg, muted, prefs) { page = it }
                         }
                     }
@@ -302,7 +303,35 @@ private val adhkar = listOf(
         ActionRow("تنبيهات الصلاة", "إشعار عادي عند دخول وقت كل صلاة", card, fg, muted) { open("التنبيهات") }
         ActionRow("الأذكار المختارة", "أذكار صحيحة مع المصدر والتخريج", card, fg, muted) { open("الأذكار") }
         ActionRow("تذكير الذكر", "إشعار كل ساعتين من بعد الفجر حتى منتصف الليل", card, fg, muted) { open("تذكير الذكر") }
-        ActionRow("الموقع والخصوصية", "الخرطوم محددة افتراضياً، ولا يُطلب موقعك", card, fg, muted) {}
+        ActionRow("الخصوصية والأذونات", "بياناتك محلية ولا نطلب موقعك أو الإنترنت", card, fg, muted) { open("الخصوصية") }
+    }
+}
+
+@Composable private fun PrivacyPage(card: Color, fg: Color, muted: Color) {
+    val context = LocalContext.current
+    val notificationGranted = Build.VERSION.SDK_INT < 33 ||
+        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("الخصوصية والأذونات", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("بياناتك على هاتفك", color = Gold, fontWeight = FontWeight.Bold)
+            Text("لا يحتوي التطبيق على حسابات أو إعلانات أو أدوات تتبع. المفضلة والتقدم والملاحظات والإعدادات تُحفظ محلياً باستخدام تخزين التطبيق.", color = fg, lineHeight = 23.sp)
+            Text("النسخ الاحتياطي السحابي ونقل بيانات التطبيق معطّلان في إعدادات أندرويد.", color = muted, fontSize = 12.sp)
+        }
+        Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("الأذونات", color = Gold, fontWeight = FontWeight.Bold)
+            Text("الموقع: لا يُطلب ولا يُرسل. الحساب الافتراضي للخرطوم.", color = fg)
+            Text("الإنترنت: غير مطلوب في بيان التطبيق.", color = fg)
+            Text("الإشعارات: " + if (notificationGranted) "مسموح بها حالياً أو غير مطلوبة على إصدارك." else "غير مسموح بها حالياً.", color = fg)
+            Text("المستشعر: يُقرأ محلياً عند فتح صفحة القبلة فقط.", color = fg)
+            Text("استقبال إعادة تشغيل الهاتف: لإعادة جدولة التنبيهات التي اخترت تفعيلها.", color = fg)
+        }
+        Button(onClick = {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + context.packageName))
+            context.startActivity(intent)
+        }, modifier = Modifier.fillMaxWidth()) { Text("إدارة أذونات التطبيق من إعدادات الهاتف") }
+        Text("يمكنك إيقاف الإشعارات من إعدادات الهاتف. حذف التطبيق يمسح بياناته المحلية.", color = muted, fontSize = 12.sp)
     }
 }
 
