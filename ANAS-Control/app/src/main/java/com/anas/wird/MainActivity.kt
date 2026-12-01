@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
             var count by remember { mutableIntStateOf(prefs.getInt("count", 0)) }
+            var tasbihTarget by remember { mutableIntStateOf(prefs.getInt("tasbih_target", 33).coerceIn(33, 1000)) }
             var page by remember { mutableStateOf("الرئيسية") }
             var dhikr by remember { mutableStateOf(prefs.getString("dhikr", "سُبْحَانَ اللَّهِ") ?: "سُبْحَانَ اللَّهِ") }
             val bg = if (dark) Green else Paper
@@ -90,7 +91,15 @@ class MainActivity : ComponentActivity() {
                                 Text("عداد التسبيح", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 var expanded by remember { mutableStateOf(false) }
                                 Box { OutlinedButton(onClick = { expanded = true }) { Text(dhikr, color = fg); Icon(Icons.Rounded.ExpandMore, null) }; DropdownMenu(expanded, { expanded = false }) { dhikrList.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { dhikr = it; prefs.edit().putString("dhikr", it).apply(); expanded = false }) } } }
-                                Box(Modifier.size(230.dp).background(card, CircleShape).clickable { count++; prefs.edit().putInt("count", count).apply() }, contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(count.toString(), color = fg, fontSize = 54.sp); Text("اضغط للتسبيح", color = muted) } }
+                                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("هدفك", color = muted)
+                                    listOf(33, 100, 1000).forEach { goal ->
+                                        FilterChip(selected = tasbihTarget == goal, onClick = { tasbihTarget = goal; prefs.edit().putInt("tasbih_target", goal).apply() }, label = { Text(goal.toString()) })
+                                    }
+                                }
+                                Box(Modifier.size(230.dp).background(card, CircleShape).clickable { count++; prefs.edit().putInt("count", count).apply() }, contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(count.toString(), color = fg, fontSize = 54.sp); Text("اضغط للتسبيح", color = muted); Text("الهدف " + tasbihTarget, color = Gold, fontSize = 12.sp) } }
+                                LinearProgressIndicator(progress = { (count.toFloat() / tasbihTarget.toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Gold)
+                                Text(if (count >= tasbihTarget) "أكملت هدفك، تقبّل الله منك." else "باقي " + (tasbihTarget - count).coerceAtLeast(0) + " للوصول إلى هدفك.", color = muted)
                                 OutlinedButton(onClick = { count = 0; prefs.edit().putInt("count", 0).apply() }) { Icon(Icons.Rounded.Refresh, null); Text("تصفير العداد") }
                                 Text("يُحفظ العدد على هذا الهاتف فقط.", color = muted, fontSize = 12.sp)
                             }
