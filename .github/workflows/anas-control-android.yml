@@ -133,11 +133,11 @@ jobs:
       - name: Generate ephemeral signing key
         working-directory: ANAS-Control
         run: |
-          mkdir -p signing
+          mkdir -p app/signing
           STORE_PASSWORD="$(openssl rand -hex 24)"
           KEY_PASSWORD="$(openssl rand -hex 24)"
           keytool -genkeypair -v \
-            -keystore signing/anas-wird-temporary.jks \
+            -keystore app/signing/anas-wird-temporary.jks \
             -storepass "$STORE_PASSWORD" \
             -keypass "$KEY_PASSWORD" \
             -alias anas-wird-temporary \
