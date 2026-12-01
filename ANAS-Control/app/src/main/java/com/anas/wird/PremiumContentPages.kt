@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
 import kotlin.math.ceil
 
 private val PremiumGold = Color(0xFFD6B879)
@@ -138,5 +139,19 @@ internal fun KhatmPlanPage(card: Color, fg: Color, muted: Color, prefs: android.
                 Text("صفحتك التالية: ${(completed + 1).coerceAtMost(604)}", color = PremiumGold, fontWeight = FontWeight.Bold)
             }
         }
+    }
+}
+
+@Composable
+internal fun DailyHadithCard(card: Color, fg: Color, muted: Color) {
+    val today = LocalDate.now(PRAYER_ZONE)
+    val hadith = expandedHadithLibrary[today.dayOfYear % expandedHadithLibrary.size]
+    Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("حديث اليوم", color = PremiumGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(hadith.category, color = muted, fontSize = 11.sp)
+        }
+        Text(hadith.text, color = fg, fontSize = 19.sp, lineHeight = 33.sp, textAlign = TextAlign.Start)
+        Text(hadith.source, color = muted, fontSize = 11.sp)
     }
 }
