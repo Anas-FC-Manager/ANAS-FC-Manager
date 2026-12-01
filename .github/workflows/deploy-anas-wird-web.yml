@@ -1,0 +1,48 @@
+name: Deploy Anas Wird Website
+# Static-site validation and publishing pipeline
+on:
+  push:
+    branches: [web/anas-wird-first-build]
+    paths:
+      - "anas-wird-web/**"
+      - ".github/workflows/deploy-anas-wird-web.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check inline JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("anas-wird-web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          if not scripts:
+              raise SystemExit("No inline application script found")
+          Path("/tmp/anas-wird-inline.js").write_text(scripts[-1], encoding="utf-8")
+          PY
+          node --check /tmp/anas-wird-inline.js
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: anas-wird-web
+  deploy:
+    environment:
+      name: github-pages
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
