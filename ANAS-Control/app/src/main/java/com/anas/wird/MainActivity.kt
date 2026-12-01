@@ -23,6 +23,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -85,9 +92,19 @@ class MainActivity : ComponentActivity() {
                             Text("أنس | وِرد", color = fg, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             IconButton(onClick = { dark = !dark; prefs.edit().putBoolean("dark", dark).apply() }) { Icon(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "تغيير المظهر", tint = Gold) }
                         }
-                        when(page) {
+                        AnimatedContent(
+                            targetState = page,
+                            label = "premium-page-transition",
+                            transitionSpec = {
+                                (fadeIn(tween(280)) + slideInHorizontally(initialOffsetX = { it / 5 })) togetherWith
+                                    (fadeOut(tween(180)) + slideOutHorizontally(targetOffsetX = { -it / 7 }))
+                            }
+                        ) { targetPage ->
+                            when(targetPage) {
                             "الرئيسية" -> HomePage(card, fg, muted, dark, prefs, { page = it })
                             "الأذكار" -> AdhkarPage(card, fg, muted, prefs)
+                            "الأحاديث" -> HadithLibraryPage(card, fg, muted)
+                            "خطة الختم" -> KhatmPlanPage(card, fg, muted, prefs)
                             "التسبيح" -> Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
                                 Text("عداد التسبيح", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 var expanded by remember { mutableStateOf(false) }
@@ -123,6 +140,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+}
 
 private val canonicalQuranAyahCounts = listOf(7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6)
 
@@ -140,7 +158,29 @@ private val verses = listOf(
 )
 private val duas = listOf(
     Entry("دعاء قرآني", "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", "سورة البقرة، الآية 201"),
-    Entry("دعاء اليوم", "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ", "أبو داود 1522، صحيح")
+    Entry("دعاء اليوم", "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ", "أبو داود 1522، صحيح"),
+    Entry("دعاء الثبات", "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ", "سورة آل عمران، الآية 8"),
+    Entry("دعاء التوبة", "رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ", "سورة الأعراف، الآية 23"),
+    Entry("دعاء المغفرة", "رَبَّنَا لَا تُؤَاخِذْنَا إِنْ نَسِينَا أَوْ أَخْطَأْنَا", "سورة البقرة، الآية 286"),
+    Entry("دعاء التيسير", "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", "سورة طه، الآيتان 25-26"),
+    Entry("دعاء العلم", "رَبِّ زِدْنِي عِلْمًا", "سورة طه، الآية 114"),
+    Entry("دعاء الحاجة", "رَبِّ إِنِّي لِمَا أَنْزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ", "سورة القصص، الآية 24"),
+    Entry("دعاء القبول", "رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ", "سورة البقرة، الآية 127"),
+    Entry("دعاء الصبر", "رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا", "سورة البقرة، الآية 250"),
+    Entry("دعاء الرحمة", "رَبَّنَا آتِنَا مِنْ لَدُنْكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا", "سورة الكهف، الآية 10"),
+    Entry("دعاء الوالدين", "رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ", "سورة إبراهيم، الآية 41"),
+    Entry("دعاء الأسرة", "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا", "سورة الفرقان، الآية 74"),
+    Entry("دعاء الهدى", "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى", "صحيح مسلم 2721"),
+    Entry("دعاء الثبات", "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ", "جامع الترمذي 2140 • حسن"),
+    Entry("دعاء الهم", "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ وَالْعَجْزِ وَالْكَسَلِ", "صحيح البخاري 6369"),
+    Entry("دعاء العافية", "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ", "سنن أبي داود 5074 • صحيح"),
+    Entry("دعاء العلم النافع", "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا", "سنن ابن ماجه 925 • صحيح"),
+    Entry("دعاء الاستعاذة", "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عِلْمٍ لَا يَنْفَعُ وَمِنْ قَلْبٍ لَا يَخْشَعُ", "صحيح مسلم 2722"),
+    Entry("دعاء الجنة", "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ وَأَعُوذُ بِكَ مِنَ النَّارِ", "سنن أبي داود 792 • صحيح"),
+    Entry("دعاء جامع", "اللَّهُمَّ اغْفِرْ لِي وَارْحَمْنِي وَاهْدِنِي وَعَافِنِي وَارْزُقْنِي", "صحيح مسلم 2697"),
+    Entry("دعاء العفو", "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي", "جامع الترمذي 3513 • صحيح"),
+    Entry("دعاء الصباح", "اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ", "سنن أبي داود 5068 • حسن"),
+    Entry("دعاء المساء", "اللَّهُمَّ بِكَ أَمْسَيْنَا وَبِكَ أَصْبَحْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ الْمَصِيرُ", "سنن أبي داود 5068 • حسن")
 )
 private val morningEvening = listOf(
     Entry("سيد الاستغفار • صباحاً ومساءً", "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "صحيح البخاري 6306"),
@@ -189,6 +229,7 @@ private val adhkar = listOf(
         item { NextPrayerCard(card, fg, muted, prefs) }
         if (showVerse) item { EntryCard(v, card, fg, muted) }
         if (showDua) item { EntryCard(dua, card, fg, muted) }
+        item { DailyHadithCard(card, fg, muted) }
         if (showTafsir) item { EntryCard(Entry("تفسير مختصر", "وَبَشِّرِ الصَّابِرِينَ", "مقتطف من سورة البقرة: 155 • البشارة للصابرين على أقدار الله، مع الاستعانة بالصبر والصلاة. تفسير السعدي، تفسير الآية."), card, fg, muted) }
         if (showPrayerTable) item { Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp)).padding(16.dp)) { Text("مواقيت الصلاة • الخرطوم", color = fg, fontWeight = FontWeight.Bold); PrayerTimes.forDate(d, prayerOffsets(prefs)).forEach { Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = muted); Text(it.second, color = fg, fontWeight = FontWeight.SemiBold) } }; TextButton(onClick = { open("الصلاة") }) { Text("الجدول الأسبوعي") } } }
         if (showQuickActions) item { ActionRow("الأذكار والأحاديث", "نصوص مع مصادرها", card, fg, muted) { open("الأذكار") } }
@@ -299,6 +340,9 @@ private val adhkar = listOf(
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("المزيد", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         ActionRow("المصحف الشريف", "القرآن الكريم كاملاً بالرسم العثماني، مع البحث والحفظ", card, fg, muted) { open("المصحف") }
+        ActionRow("خطة ختم القرآن", "خطط مرنة من 7 إلى 60 يوماً مع متابعة 604 صفحة", card, fg, muted) { open("خطة الختم") }
+        ActionRow("مكتبة الحديث النبوي", "أكثر من 100 حديث مصنّف مع التخريج", card, fg, muted) { open("الأحاديث") }
+        ActionRow("مكتبة الأدعية", "أدعية قرآنية ونبوية مرتبة ضمن قسم الأذكار", card, fg, muted) { open("الأذكار") }
         ActionRow("المفضلة", "الأذكار والآيات التي حفظتها", card, fg, muted) { open("المفضلة") }
         ActionRow("البحث", "ابحث في الأذكار والآيات والأدعية", card, fg, muted) { open("البحث") }
         ActionRow("رحلتي مع الوِرد", "أهداف يومية وتقويم للاستمرارية", card, fg, muted) { open("رحلتي") }

@@ -5,6 +5,11 @@ on:
     paths:
       - "ANAS-Control/**"
       - ".github/workflows/android-build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "ANAS-Control/**"
+      - ".github/workflows/android-build.yml"
   workflow_dispatch:
 
 permissions:
@@ -23,8 +28,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Prepare Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -n "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses
 
       - name: Install Android 35 platform and build tools
         run: |
@@ -37,20 +50,6 @@ jobs:
           mkdir -p app/src/main/assets
           curl -fL --retry 3 "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt&agree=true" -o app/src/main/assets/quran-uthmani.txt
           echo "ac0724796cbbda0f4801470fbbd11d0f3c5802067bae0493466d0128b0c667af  app/src/main/assets/quran-uthmani.txt" | sha256sum --check -
-          test "$(wc -c < app/src/main/assets/quran-uthmani.txt)" -eq 1334737
-          test "$(wc -l < app/src/main/assets/quran-uthmani.txt)" -eq 6236
-          curl -fL --retry 3 "https://tanzil.net/res/text/metadata/quran-data.xml" -o app/src/main/assets/quran-data.xml
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          root = ET.parse("app/src/main/assets/quran-data.xml").getroot()
-          suras = root.find("suras")
-          assert suras is not None
-          rows = suras.findall("sura")
-          assert len(rows) == 114, f"Expected 114 surahs, got {len(rows)}"
-          ayahs = sum(int(row.attrib["ayas"]) for row in rows)
-          assert ayahs == 6236, f"Expected 6236 ayahs, got {ayahs}"
-          print(f"Verified metadata: {len(rows)} surahs, {ayahs} ayahs")
-          PY
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
